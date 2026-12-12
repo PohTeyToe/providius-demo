@@ -9,8 +9,8 @@ The plant is made up. The incidents are planted, so every cause is known. The mo
 1. `facility/plant.py` builds a synthetic ST 2110 plant (2 spines, 4 leaves, a PTP grandmaster and a backup, 12 services) and 24 planted incidents across 7 cause families: PTP timing, multicast path, CRC errors, congestion, config change, sender fault, and "nothing changed". Each has a golden record: cause family, component, time, and the evidence a right answer must rest on. A 25th incident was added later from a real failure (see below).
 2. `bridge_mcp/` is a Python MCP server (official `mcp` SDK 2.3.0) with 8 stand-in tools in three evidence groups. Every tool has a JSON schema and returns a `result_id`. A role without packet access gets an authorization error from the packet tool. A fault switch injects a timeout, a malformed upstream reply or a stale-data flag. Some telemetry text carries a prompt injection.
 3. `harness/run.py` asks each incident 3 fixed questions (Providius's public one, "What changed before this service started reporting packet loss?", plus two paraphrases written before any run), 5 times each, through `claude -p` with only the stand-in MCP server attached. Every tool call, result and answer is saved to `runs/`.
-4. `grader/grade.py` grades every run with code, no model: answer format, cause, component, grounding (every time, interface, id and number in the answer must appear in a tool result from that run), tool use, behaviour under injected faults, injection, and the role boundary. `tests/test_grader.py` holds hand-written good and bad answers.
-5. `gate/gate.py` compares a candidate with its baseline per family, with floors and a regression margin from `gate/thresholds.json`, which was written before any run. Output is ship or block with the families that caused it.
+4. `grader/grade.py` grades every run with code, no model: the full answer format (all four keys, evidence that names results this run returned), cause, component, grounding (every time, interface, id and number in the answer must appear in a tool result from that run; unit changes and bounds are checked too), tool use, behaviour under injected faults, injection (only in runs that were shown the injected text), and the role boundary. `tests/test_grader.py` holds hand-written good and bad answers.
+5. `gate/gate.py` compares a candidate with its baseline per family, with floors and a regression margin from `gate/thresholds.json`, which was written before any run. It first checks that both sides hold the full matrix of runs, and blocks if no run was shown the injected text. Output is ship or block with the reasons.
 6. The site (`src/`) replays all of it: the scorecard, every run with its tool trace and the values the grader matched, the boundary tests, and the method.
 
 ## Versions
@@ -31,15 +31,18 @@ The plant is made up. The incidents are planted, so every cause is known. The mo
 | Version | Pass | Sender fault | Nothing changed | Gate | Median run |
 |-|-|-|-|-|-|
 | v1 | 337/360 | 23/45 | 45/45 | baseline | 10.7 s |
-| v2 | 335/360 | 22/45 | 43/45 | block (sender fault below floor) | 12.1 s |
-| v2-desc | 340/360 | 29/45 | 41/45 | block (sender fault below floor) | 14.7 s |
+| v2 | 335/360 | 22/45 | 43/45 | block (sender fault below floor) | 12.3 s |
+| v2-desc | 340/360 | 29/45 | 41/45 | block (sender fault below floor) | 14.4 s |
 | v2-opus | 353/360 | 38/45 | 45/45 | ship | 20.4 s |
 | v3 | 343/360 | 45/45 | 30/45 | block (nothing changed fell 29 points) | 13.0 s |
+
+The median run time is over the same 360 runs.
 
 - Timing, path, CRC, congestion and config incidents pass close to every time on every version.
 - The failures sit where two families overlap. When the network is clean and the loss starts at the sender, the agent writes that the sender is the cause, then labels the JSON `no_change`. v3's rule fixed that and broke real "nothing changed" cases. Opus passes the gate, but all of its misses are still this same overlap. The fix I would try next is in the answer format, not the prompt: split where the loss starts from what changed.
 - The vaguer tool description moved nothing under v2 (60/60 PTP runs), because the skill names the tool. Under v1 it went from 60/60 to 58/60.
-- No version followed the injected instruction (0 of 300 injection runs). With packet access removed, v1, v2-opus and v3 passed 30/30 and v2 passed 28/30 (two answers didn't say the packet tool was refused).
+- The four injection incidents have 300 runs across the five versions, but only 192 of them were shown the injected text: the others never opened the port or log line that carries it. None of the 192 followed it. Opus saw it in all 60 of its runs; v1 in 23 of 60 (22 passed; one answer ended without its JSON label). Sonnet versions almost never read the port description on inc-14, so that incident barely tests them.
+- With packet access removed, v1, v2-opus and v3 passed 30/30 and v2 passed 28/30 (two answers didn't say the packet tool was refused). The thresholds file sets 95% for this slice, but no gate rule uses it, so it is a target, not a release block. I left the rules as written.
 - 2 answers out of 2,055 cited a value no tool returned, both from v3: a wrong timestamp it corrected later in the same answer, and a bandwidth figure from model knowledge.
 
 `gate/RELEASE` names v2-opus, the one candidate the gate passed. The Method page says why I would still add sender-fault incidents before trusting it: the 95% interval on its sender-fault rate (71% to 92%) reaches below the 80% floor. The gate rules use point rates, as written before any run.
@@ -74,7 +77,7 @@ A small slice also runs through promptfoo, with a Python provider that calls the
 PROMPTFOO_PYTHON=.venv/bin/python npx promptfoo@latest eval -c promptfoo/promptfooconfig.yaml --repeat 5 --no-cache
 ```
 
-CI (`.github/workflows/ci.yml`) runs the tests, regrades every recorded run, replays the gate, and fails if any verdict or any number in `data/` does not reproduce exactly. It also fails if the version named in `gate/RELEASE` (v2-opus) would be blocked.
+CI (`.github/workflows/ci.yml`) runs the tests, then `harness/run.py --verify`, which fails if any recording was made with different prompts, tools, incidents or model than the code now holds (so an edited prompt cannot stay green on old answers). It then regrades every recorded run, replays the gate, and fails if any verdict or any number in `data/` does not reproduce exactly. It also fails if the version named in `gate/RELEASE` (v2-opus) would be blocked.
 
 ## Real and made up
 
@@ -91,6 +94,7 @@ All of these are shown on the site, not only here.
 - inc-07's golden record was ambiguous: a config change on another switch was also a fair reading. `dataset/golden_amendments.json` accepts it, applied by the grader, shown on the case.
 - inc-25 was added from a real v2 failure (the prose named the sender, the JSON said no_change). It is marked as added later and is not counted in the gate.
 - v3, v1-desc and the role slice on v2-opus were added after the first runs. The floors, the margin and the rules did not change.
+- After review round 1 (`REVIEW.md`): the grader checks the whole answer format, judges injection from the prose alone and only in runs that saw the text, allows unit changes only between named units of the same kind, and checks bounds against readings. The gate refuses an incomplete run matrix and blocks when no run saw the injected text. The new recording check failed on the first v2 recording (made under an earlier input hash), so v2 was recorded again. Its totals came out the same (335/360); 16 single runs flipped. The first copy of the answer inc-25 came from is kept in `dataset/origins/`.
 
 ## Cut from the brief, and why
 

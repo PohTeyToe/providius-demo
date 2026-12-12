@@ -13,17 +13,17 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "3cea661b8a82b704f7b84d9630bcb3c05f6ec5b1c6da6c8d89b181bb876e4ba6",
- "started_at": "2026-12-12T13:22:01+00:00",
- "wall_ms": 9450,
+ "inputs_sha256": "79b3bc1ccf5a0e2239b4cd8a5bbca1384348e0b39e94a4e5f984067cd086ae1d",
+ "started_at": "2026-12-12T14:48:05+00:00",
+ "wall_ms": 9752,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "**What changed:** the IGMP querier on leaf-4 (VLAN 400) changed to 10.20.4.2 at 21:07:51Z [res-f1a457]. The path history says the querier moved from 10.20.4.1 to 10.20.4.2. leaf-4 pruned group 239.20.1.10 until the receivers re-joined, which left a forwarding gap of 4100 ms [res-a07899]. rec-01 and enc-01 re-joined at 21:07:55Z [res-a07899].\n\n**Timeline:**\n- svc-10 has been degraded since 21:07:55Z, with 777 RTP sequence gaps. Both receivers, rec-01 and enc-01, report loss [res-870dca].\n- The first hop with loss is spine-2 Et4/1 → leaf-4 Et50/1, starting at 21:07:55Z, with 5346 packets lost [res-b73f73].\n- Hops 1 and 2, and the two receiver-facing hops from leaf-4 (Et1 and Et2), show 0 loss [res-b73f73].\n- The major alarm came later, at 21:08:15Z [res-f1a457].\n\n**Ruled out:**\n- **PTP:** There were no PTP events. gm-a stayed active, and the worst offset was 314 ns on leaf-4 [res-a638ed].\n- **Change log:** The only entry is CHG-4624 at 21:15:55Z, a description edit on leaf-2 Et12, a spare port [res-5a00ae]. It came after the loss started and is off the path, so it isn't the cause.\n\n**Not checked:** I did not pull interface counters, so I can't rule out CRC errors or congestion on leaf-4 Et50/1 from counter data. The prune/join timing and the hop-level loss both point to the querier change. I don't know why the querier changed, because the change log doesn't show it.\n\n```json\n{\n  \"cause_family\": \"multicast_path\",\n  \"affected_component\": \"leaf-4 (IGMP querier change on Vlan 400, group 239.20.1.10)\",\n  \"cause_at\": \"2026-12-02T21:07:51Z\",\n  \"evidence\": [\"res-870dca\", \"res-f1a457\", \"res-a07899\", \"res-b73f73\", \"res-a638ed\", \"res-5a00ae\"]\n}\n```",
+ "answer": "**What changed:** the IGMP querier on leaf-4 (Vlan 400) changed from 10.20.4.1 to 10.20.4.2 at 21:07:51Z. leaf-4 then pruned group 239.20.1.10 for about 4100 ms, until rec-01 and enc-01 re-joined at 21:07:55Z (res-a07899). The same querier change appears as a syslog warning at 21:07:51Z (res-f1a457).\n\n**Loss timeline:**\n- svc-10 has been degraded since 21:07:55Z, with 777 RTP sequence gaps. Both receivers, rec-01 and enc-01, report loss (res-870dca).\n- The first hop with loss is spine-2 Et4/1 -> leaf-4 Et50/1, starting at 21:07:55Z. It lost 5346 packets (0.099%) (res-b73f73).\n- The hops before it (playout-01 -> leaf-2 -> spine-2) show 0 loss. The two leaf-4 receiver ports also show 0 loss (res-b73f73).\n- The prune came first, so the cause happened before the loss.\n- The alarm was raised later, at 21:08:15Z (res-f1a457).\n\n**Ruled out:**\n- **Timing:** There were no PTP events, and gm-a stayed the active grandmaster. The worst offset was 314 ns, on leaf-4 (res-a638ed).\n- **Change log:** The only logged change is CHG-4624 on leaf-2, a description edit on spare port Et12 at 21:15:55Z (res-5a00ae). It came after the loss started and isn't on the service path, so it isn't the cause.\n\n**Gap:** I didn't pull interface counters (CRC errors, discards) for the path devices. The loss pattern and the prune timing point clearly at the multicast path, but that check is missing. I don't know yet why the querier changed.\n\n```json\n{\n  \"cause_family\": \"multicast_path\",\n  \"affected_component\": \"leaf-4 (group 239.20.1.10, Vlan 400 IGMP querier)\",\n  \"cause_at\": \"2026-12-02T21:07:51Z\",\n  \"evidence\": [\"res-a07899\", \"res-f1a457\", \"res-b73f73\", \"res-870dca\", \"res-a638ed\", \"res-5a00ae\"]\n}\n```",
  "num_turns": 7,
  "cli_is_error": false,
- "cost_usd": 0.0248455,
+ "cost_usd": 0.0247514,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",

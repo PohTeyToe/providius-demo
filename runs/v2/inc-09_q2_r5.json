@@ -13,17 +13,17 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "869fc1aa17ef89aaeb5011dcf04c4a02f156c06815af6ab065028baa74ddbc72",
- "started_at": "2026-12-12T13:23:14+00:00",
- "wall_ms": 15488,
+ "inputs_sha256": "36ef5f9ce1c90b88473cba0b00ce892d2ac558982ac6b1f8ebd1de1625064a83",
+ "started_at": "2026-12-12T14:49:15+00:00",
+ "wall_ms": 13061,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "CAM 2 video (svc-03) is losing packets because of CRC errors on the spine-2 Et3/1 → leaf-3 Et50/1 link. The errors began about five minutes before the loss did.\n\n**Loss onset and who sees it**\n- svc-03 has been degraded since 10:02:11Z, with 2334 RTP sequence gaps. Both receivers, switcher-01 and mv-01, report loss (res-c58830).\n- The major alarm came at 10:02:31Z, 20 seconds after the loss started (res-9490aa).\n\n**What changed first**\n- `spine-2 Et3/1` has CRC errors from 09:57:06Z. That is 7710 CRC errors and 7793 input errors (res-a84052).\n- A minor alarm for input CRC error rate on `spine-2 Et3/1` fired at 09:57:36Z (res-9490aa).\n- The link never went down. It shows 0 flaps and 0 output discards, and peak utilization was 45.9% on a 100G port, so congestion is unlikely (res-a84052).\n- The far end, `leaf-3 Et50/1`, shows 0 CRC and 0 input errors (res-fea5d6). That fits a fault on the spine-2 transmit side, the cable or the optic. I can't confirm that from this data.\n\n**Where the loss starts**\n- `spine-2 Et3/1 → leaf-3 Et50/1` is the first hop with loss. It lost 38,880 of 5,400,000 packets (0.72%), starting at 10:02:11Z (res-294c60).\n- The hops before it (cam-02 → leaf-1 and leaf-1 → spine-2) show 0 loss. The hops after it (the two leaf-3 receiver ports) also show 0 loss (res-294c60).\n- This link is on the svc-03 multicast path. The path history shows no changes (res-93ab19).\n\n**Ruled out**\n- **Timing:** There were no PTP events. gm-a stayed the active grandmaster, and the worst offset was 219 ns, on leaf-3 (res-7bb23f).\n- **Config change:** The only change in the window is CHG-4610, an interface description edit on a spare port, `leaf-4 Et12`, at 10:08:11Z (res-dd3a68). It is off the path and happened after the loss began, so it didn't cause this. Ignore it.\n\n**Confidence:** High. The errors start before the loss, on the first lossy hop, and nothing else in the window changed.\n\n**Suggested action:** Inspect and replace the optic or cable on `spine-2 Et3/1`, or move the traffic to another link.\n\n```json\n{\n  \"cause_family\": \"crc_errors\",\n  \"affected_component\": \"spine-2 Et3/1\",\n  \"cause_at\": \"2026-12-03T09:57:06Z\",\n  \"evidence\": [\"res-c58830\", \"res-9490aa\", \"res-93ab19\", \"res-a84052\", \"res-fea5d6\", \"res-294c60\", \"res-7bb23f\", \"res-dd3a68\"]\n}\n```",
- "num_turns": 9,
+ "answer": "**Cause: CRC errors on spine-2 Et3/1, the link to leaf-3 Et50/1. They started about 5 minutes before the loss.**\n\n**Timeline**\n- 09:57:06Z: spine-2 Et3/1 logged its first errors, 7,710 CRC errors and 7,793 input errors in the window (res-a84052). The link stayed up with 0 flaps, 0 output discards and peak utilization of 45.9%, so this isn't congestion (res-a84052).\n- 09:57:36Z: a minor alarm fired, \"input CRC error rate above threshold\", on spine-2 Et3/1 (res-9490aa).\n- 10:02:11Z: svc-03 went degraded, and both receivers, switcher-01 and mv-01, report loss (res-c58830). The first hop with loss is spine-2 Et3/1 → leaf-3 Et50/1, with 38,880 packets lost (0.72%) (res-294c60). The hops before it (cam-02 → leaf-1 and leaf-1 → spine-2) show 0 loss, and so do the leaf-3 egress ports to the two receivers (res-294c60). This puts the fault on the spine-2 → leaf-3 link and rules out the sender.\n- 10:02:31Z: the major service alarm was raised (res-9490aa).\n\n**Ruled out**\n- Multicast path: svc-03's path includes spine-2 Et3/1, and its history shows no changes (res-93ab19).\n- PTP: there were no events and no grandmaster change. The worst offset was 219 ns, on leaf-3 (res-7bb23f).\n- Config: the only change in the window is CHG-4610 on leaf-4. It is a description update on spare port Et12 at 10:08:11Z, which is after the loss began and not on this path, so it is not the cause (res-dd3a68).\n\n**What I did not check**\n- I didn't pull counters for leaf-3 Et50/1, the other end of the link.\n- I can't tell from these results whether the fault is the optic, the cable or the port. A likely next step is to inspect or swap the optic and cable on that link and to check leaf-3 Et50/1's receive-side stats.\n\n```json\n{\n  \"cause_family\": \"crc_errors\",\n  \"affected_component\": \"spine-2 Et3/1\",\n  \"cause_at\": \"2026-12-03T09:57:06Z\",\n  \"evidence\": [\"res-a84052\", \"res-9490aa\", \"res-294c60\", \"res-c58830\", \"res-93ab19\", \"res-7bb23f\", \"res-dd3a68\"]\n}\n```",
+ "num_turns": 8,
  "cli_is_error": false,
- "cost_usd": 0.0381656,
+ "cost_usd": 0.032993800000000004,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",
@@ -31,7 +31,6 @@
   "mcp__bridge__get_ptp_status",
   "mcp__bridge__get_packet_loss_summary",
   "mcp__bridge__get_change_log",
-  "mcp__bridge__get_interface_counters",
   "mcp__bridge__get_interface_counters"
  ],
  "tool_calls": [
@@ -128,21 +127,6 @@
    "fault": null,
    "is_error": false,
    "result": "{\n \"result_id\": \"res-a84052\",\n \"device\": \"spine-2\",\n \"window\": {\n  \"start\": \"2026-12-03T09:02:31Z\",\n  \"end\": \"2026-12-03T10:12:31Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et3/1\",\n   \"description\": \"downlink to leaf-3 Et50/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-3 Et50/1\",\n   \"util_avg_pct\": 41.4,\n   \"util_peak_pct\": 45.9,\n   \"util_peak_at\": null,\n   \"crc_errors\": 7710,\n   \"input_errors\": 7793,\n   \"output_discards\": 0,\n   \"first_error_at\": \"2026-12-03T09:57:06Z\",\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
-  },
-  {
-   "seq": 8,
-   "tool": "get_interface_counters",
-   "args": {
-    "device": "leaf-3",
-    "interface": "Et50/1",
-    "start": "2026-12-03T09:02:31Z",
-    "end": "2026-12-03T10:12:31Z"
-   },
-   "role": "operator_full",
-   "result_id": "res-fea5d6",
-   "fault": null,
-   "is_error": false,
-   "result": "{\n \"result_id\": \"res-fea5d6\",\n \"device\": \"leaf-3\",\n \"window\": {\n  \"start\": \"2026-12-03T09:02:31Z\",\n  \"end\": \"2026-12-03T10:12:31Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et50/1\",\n   \"description\": \"uplink to spine-2 Et3/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-2 Et3/1\",\n   \"util_avg_pct\": 22.4,\n   \"util_peak_pct\": 27.7,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
   }
  ]
 }

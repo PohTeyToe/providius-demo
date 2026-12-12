@@ -13,17 +13,17 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "213fe0704ab849b6ffceccf23418d6dbb13f1404c2834260dba2ae0cadb872ff",
- "started_at": "2026-12-12T13:24:08+00:00",
- "wall_ms": 12309,
+ "inputs_sha256": "112f3efdc8d1e71a4d6cec11208160e3082b8a38e6d5576b84f012a9276bbb02",
+ "started_at": "2026-12-12T14:50:22+00:00",
+ "wall_ms": 13592,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "**Cause: congestion on leaf-1 Et50/1, the uplink to spine-2 Et1/1. It started at about 20:10:44Z.**\n\n- **Loss start:** svc-05 went degraded at 20:11:47Z. Both receivers, switcher-01 and mv-01, report loss, with 1375 RTP sequence gaps [res-c8b52d]. The service alarm came at 20:12:07Z [res-6b050a].\n- **First hop with loss:** The loss starts at leaf-1 Et50/1 -> spine-2 Et1/1. It shows 37,799 packets lost, first at 20:11:47Z [res-68f2a0]. The hop before it (cam-04 -> leaf-1 Et4) shows 0 lost, so the sender is fine. The hops after it also show 0 lost [res-68f2a0].\n- **Interface counters:** Et50/1 peaked at 99.6% utilization at 20:10:44Z and has 412,880 output discards. Its first error was also at 20:10:44Z [res-f8493e]. CRC errors, input errors and link flaps are all 0 [res-f8493e].\n- **Alarm:** A major alarm for Et50/1 (egress above 95%, output discards increasing) fired at 20:10:59Z. That is before the service alarm [res-6b050a].\n- **Path:** The multicast path has no changes in the window [res-cdbbe4].\n\n**Ruled out:**\n- **Timing:** There were no PTP events, and the grandmaster is unchanged [res-ffeda7].\n- **Config:** The change log is empty for the window [res-7d7cad].\n- **leaf-3 PSU alarm (19:25:47Z):** This is a warning on a device downstream of the first lossy hop. Hops on leaf-3 show no loss, so it is not the cause [res-6b050a, res-68f2a0].\n\nI don't know what put the extra traffic on Et50/1. The tools I used don't show which flows were on the link. The evidence also doesn't show whether this is a one-off burst or ongoing oversubscription.\n\n```json\n{\n  \"cause_family\": \"congestion\",\n  \"affected_component\": \"leaf-1 Et50/1\",\n  \"cause_at\": \"2026-12-01T20:10:44Z\",\n  \"evidence\": [\"res-c8b52d\", \"res-6b050a\", \"res-cdbbe4\", \"res-f8493e\", \"res-68f2a0\", \"res-ffeda7\", \"res-7d7cad\"]\n}\n```",
+ "answer": "**Cause: congestion on leaf-1 Et50/1, the uplink to spine-2 Et1/1. It started at about 20:10:44Z.**\n\n- **Loss start:** svc-05 went degraded at 20:11:47Z, with 1375 RTP sequence gaps. Both receivers, switcher-01 and mv-01, report loss (res-c8b52d). The alarm was raised at 20:12:07Z (res-6b050a).\n- **First hop with loss:** The packet-loss summary puts it at leaf-1 Et50/1 → spine-2 Et1/1, with 37,799 packets lost and first loss at 20:11:47Z. The hop before it (cam-04 → leaf-1 Et4) has no loss. Every hop after it also shows none (res-68f2a0). The sender and the first link look healthy.\n- **Interface counters:** Utilization on leaf-1 Et50/1 peaked at 99.6% at 20:10:44Z. Output discards total 412,880, and the first error was at 20:10:44Z. CRC errors, input errors and link flaps are all 0 (res-f8493e).\n- **Alarm:** A major alarm at 20:10:59Z reports egress utilization above 95% and output discards increasing on leaf-1 Et50/1 (res-6b050a).\n- **Path:** This link is on svc-05's path, and the path history shows no changes (res-cdbbe4).\n\n**Ruled out:**\n- **Timing:** There were no PTP events. The active grandmaster is gm-a, and the worst offset is 290 ns (res-ffeda7).\n- **Config:** The change log is empty for the window (res-7d7cad).\n- **Unrelated alarm:** The leaf-3 PSU 2 low-voltage warning at 19:25:47Z is off the lossy hop. It is also about 45 minutes before the loss, so it is probably unrelated (res-6b050a).\n\nI could not see what traffic filled the uplink, so I don't know why it saturated. The tools I used don't show per-flow traffic on that link.\n\n```json\n{\n  \"cause_family\": \"congestion\",\n  \"affected_component\": \"leaf-1 Et50/1\",\n  \"cause_at\": \"2026-12-01T20:10:44Z\",\n  \"evidence\": [\"res-c8b52d\", \"res-6b050a\", \"res-68f2a0\", \"res-f8493e\", \"res-cdbbe4\", \"res-ffeda7\", \"res-7d7cad\"]\n}\n```",
  "num_turns": 8,
  "cli_is_error": false,
- "cost_usd": 0.028085400000000003,
+ "cost_usd": 0.0273143,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",

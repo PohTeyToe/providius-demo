@@ -18,6 +18,9 @@ jobs:
       - name: MCP server contract tests, grader self-tests, gate rule tests
         run: python -m pytest -q
 
+      - name: Every recording matches the current prompts, tools, incidents and model
+        run: python harness/run.py --verify
+
       - name: Regrade every recorded run and replay the gate
         run: |
           python grader/grade_all.py

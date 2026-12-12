@@ -131,6 +131,11 @@ select { font: inherit; font-size: 0.92rem; color: var(--text); background: var(
 .tabs a { padding: 0.4rem 0.7rem; border: 1px solid var(--line); border-radius: 7px; text-decoration: none; font-size: 0.85rem; color: var(--muted); }
 .tabs a[aria-selected="true"] { color: var(--bg); background: var(--text); border-color: var(--text); }
 .origin, .amend { background: var(--panel); padding: 0.7rem 0.9rem; border-radius: 8px; max-width: 90ch; }
+.origin p { margin: 0; }
+.origin details { margin-top: 0.5rem; }
+.origin summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; }
+.answer-raw { white-space: pre-wrap; overflow-wrap: anywhere; font: 0.8rem/1.5 var(--mono); max-height: 24rem; overflow: auto; margin: 0.5rem 0 0; }
+.synthetic-note { margin: 0.25rem 0 1rem; }
 .case-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 2rem; }
 .case-grid .sect { margin-top: 0.5rem; }
 .golden { display: grid; grid-template-columns: 8rem 1fr; gap: 0.35rem 1rem; margin: 0 0 1rem; font-size: 0.92rem; }
@@ -190,6 +195,12 @@ pre.cmd { font-size: 0.82rem; max-width: 90ch; }
   .case-grid { grid-template-columns: 1fr; gap: 1.5rem; }
 }
 @media (max-width: 640px) {
+  /* Bigger tap targets for the scorecard dots: a 12px dot inside a 22px hit area. */
+  .dots { gap: 2px 8px; }
+  .dot-group { gap: 0; }
+  .dot:not(.big) { width: 12px; height: 12px; border: 5px solid transparent; background-clip: padding-box; box-sizing: content-box; }
+  .dot.f:not(.big) { box-shadow: none; }
+  a.dot:not(.big):hover { transform: none; }
   body { font-size: 15px; }
   h1 { font-size: 1.45rem; }
   .start h1 { font-size: 1.55rem; }

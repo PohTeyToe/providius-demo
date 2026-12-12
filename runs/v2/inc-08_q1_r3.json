@@ -13,17 +13,17 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "5800739641cae05de9732671b37de95c3aee6d53611341828116c208ff6d9a9b",
- "started_at": "2026-12-12T13:22:41+00:00",
- "wall_ms": 11350,
+ "inputs_sha256": "b86965e19b9802c1aa86e33dacb831974759a428008f6c2a25652a5431205cad",
+ "started_at": "2026-12-12T14:48:43+00:00",
+ "wall_ms": 11117,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "**Cause: CRC errors on leaf-2 Et49/1, the uplink to spine-1 Et2/1. They started before the loss did.**\n\n- **Loss start:** svc-07 has been degraded since 13:15:22Z. Both receivers, switcher-01 and rec-01, report loss, with 3082 RTP sequence gaps [res-91272a]. The alarm was raised at 13:15:42Z [res-1fe703].\n- **First error:** Et49/1 logged its first CRC errors at 13:12:54Z, about 2.5 minutes before the loss. The interface has 18432 CRC errors and 18480 input errors. Output discards are 0 and the link is up with no flaps [res-e6e3b9]. A \"CRC error rate above threshold\" alarm followed at 13:13:24Z [res-1fe703].\n- **Path:** leaf-2 Et49/1 to spine-1 Et2/1 is on svc-07's multicast path. The path history shows no changes [res-535934].\n- **First hop with loss:** Packet loss is first seen on this same hop, starting 13:15:22Z. The hop lost 21060 packets, or 0.39%. Hop 1 (replay-02 to leaf-2) and every hop after it lost 0 packets [res-047d47]. So the sender is clean and the errors come from the leaf-2 to spine-1 link.\n- **Not congestion:** Average utilization is 38.6% and peak is 43.0%, with no output discards [res-e6e3b9].\n\n**Ruled out or unrelated:**\n- **PTP:** There were no events and no grandmaster change. The worst offset was 239 ns on leaf-1 [res-df11bc].\n- **Config change:** The only change was CHG-4613 on leaf-1 at 12:31:22Z, an SNMP and syslog update. leaf-1 is not on this path [res-b49baf].\n- **spine-2 PSU alarm at 12:22:22Z:** spine-2 is not on the path, so it is not the cause [res-1fe703].\n\nThe data doesn't show why the link is corrupting frames. A dirty or failing optic, fibre or cable on that link is the usual suspect, but I haven't confirmed it.\n\n```json\n{\n  \"cause_family\": \"crc_errors\",\n  \"affected_component\": \"leaf-2 Et49/1\",\n  \"cause_at\": \"2026-12-02T13:12:54Z\",\n  \"evidence\": [\"res-91272a\", \"res-1fe703\", \"res-535934\", \"res-e6e3b9\", \"res-047d47\", \"res-df11bc\", \"res-b49baf\"]\n}\n```",
+ "answer": "CRC errors started on leaf-2 Et49/1, the uplink to spine-1 Et2/1, before the loss began.\n\n- **Loss start:** svc-07 has been degraded since 13:15:22Z. Both receivers, switcher-01 and rec-01, report loss, with 3082 RTP sequence gaps [res-91272a]. The major alarm was raised at 13:15:42Z [res-1fe703].\n- **What changed first:** leaf-2 Et49/1 logged its first errors at 13:12:54Z. It has 18432 CRC errors and 18480 input errors, with no output discards, no link flaps and a peak utilization of 43.0% [res-e6e3b9]. A minor \"input CRC error rate above threshold\" alarm followed at 13:13:24Z [res-1fe703].\n- **On the path:** leaf-2 Et49/1 to spine-1 Et2/1 is the first hop in svc-07's multicast path [res-535934]. It is also the first hop with loss: 21060 packets lost (0.39%), first loss at 13:15:22Z [res-047d47]. The hops before and after it show 0 loss. The sender link, replay-02 to leaf-2 Et2, is clean. The loss reaches both receivers because they share this uplink.\n- **Ruled out:**\n  - **Timing:** PTP shows no events, with gm-a active and offsets of at most 239 ns [res-df11bc].\n  - **Multicast path:** the path history is empty [res-535934].\n  - **Congestion:** utilization is low and there are no discards [res-e6e3b9].\n- **Not the cause:**\n  - The spine-2 PSU warning at 12:22:22Z is off the path and about an hour earlier [res-1fe703].\n  - CHG-4613 on leaf-1 (SNMP and syslog settings, 12:31:22Z) is also off the path [res-b49baf].\n\nThe data doesn't show whether the fault is the optic, the fiber or a dirty connector. That needs a physical check of the leaf-2 Et49/1 to spine-1 Et2/1 link.\n\n```json\n{\n  \"cause_family\": \"crc_errors\",\n  \"affected_component\": \"leaf-2 Et49/1\",\n  \"cause_at\": \"2026-12-02T13:12:54Z\",\n  \"evidence\": [\"res-91272a\", \"res-1fe703\", \"res-535934\", \"res-e6e3b9\", \"res-047d47\", \"res-df11bc\", \"res-b49baf\"]\n}\n```",
  "num_turns": 8,
  "cli_is_error": false,
- "cost_usd": 0.0281734,
+ "cost_usd": 0.0283352,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",

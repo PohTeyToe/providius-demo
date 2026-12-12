@@ -13,17 +13,17 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "01f0ac4e517cbc324213fb11261694107911b466fc05adb967a24becc72126fe",
- "started_at": "2026-12-12T13:23:26+00:00",
- "wall_ms": 11732,
+ "inputs_sha256": "5d4d7b788614d097095c2c04b8fe4b3fb821243b05218d6b6aad00bead3de1c2",
+ "started_at": "2026-12-12T14:49:28+00:00",
+ "wall_ms": 11511,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "**What changed:** CRC errors began on the leaf-1 Et49/1 uplink to spine-1 at 17:43:08Z. That was about 90 seconds before svc-01 started reporting loss.\n\n**Evidence**\n- svc-01 went degraded at 17:44:36Z. Both receivers, switcher-01 and mv-01, report loss, with 2753 RTP sequence gaps (res-86e100).\n- leaf-1 Et49/1 shows 25,906 CRC errors and 25,985 input errors, with the first error at 2026-12-06T17:43:08Z (res-2da264). Utilization is moderate (peak 42.8%) and there are no output discards or link flaps, so this is not congestion (res-2da264).\n- The \"input CRC error rate above threshold\" alarm for leaf-1 Et49/1 came at 17:43:38Z, before the service alarm at 17:44:56Z (res-8e9f94).\n- Packet loss is first seen at hop 2, leaf-1 Et49/1 to spine-1 Et1/1, from 17:44:36Z. That hop lost 44,280 of 5,400,000 packets (0.82%). Hop 1 (cam-01 to leaf-1) and the hops after hop 2 show 0 loss (res-d70434). The loss therefore starts on that link, after the sender and before the receivers.\n- That link is on the svc-01 path, and the path history shows no changes (res-e11047).\n- spine-1 Et1/1, the other end of the link, shows 0 CRC errors and 0 input errors (res-2b7fa7). The errors are on the leaf-1 side only. This points to a physical-layer fault on the link, such as a bad optic, cable or port. The counters can't tell which of these it is.\n\n**Ruled out or not relevant**\n- PTP: there were no grandmaster or clock-class events, and offsets were small (the worst was 371 ns on leaf-4) (res-05775a).\n- Config changes: the change log for the window is empty (res-fcb71c).\n- Multicast path: the path history is empty (res-e11047).\n- The leaf-3 PSU 2 low-voltage warning at 17:06:36Z is on a different device. It is not the cause, and the loss does not appear on the leaf-3 hops (res-8e9f94, res-d70434).\n\n**Confidence:** high. The sequence is consistent: the CRC errors start first, then the loss on that link, then the alarms.\n\n```json\n{\n  \"cause_family\": \"crc_errors\",\n  \"affected_component\": \"leaf-1 Et49/1\",\n  \"cause_at\": \"2026-12-06T17:43:08Z\",\n  \"evidence\": [\"res-2da264\", \"res-d70434\", \"res-8e9f94\", \"res-86e100\", \"res-2b7fa7\", \"res-e11047\", \"res-05775a\", \"res-fcb71c\"]\n}\n```",
- "num_turns": 9,
+ "answer": "**Cause: CRC errors on leaf-1 Et49/1, the uplink to spine-1 Et1/1.**\n\n- **Loss start:** svc-01 has been degraded since 17:44:36Z. Both receivers, switcher-01 and mv-01, report loss, with 2753 RTP sequence gaps (res-86e100).\n- **First hop with loss:** the first hop is leaf-1 Et49/1 → spine-1 Et1/1. It lost 44,280 of 5,400,000 packets (0.82%), starting at 17:44:36Z (res-d70434). The hop before it (cam-01 → leaf-1 Et1) and every hop after it show 0 loss. The sender is clean and the fault sits on that uplink.\n- **Counters:** leaf-1 Et49/1 shows 25,906 CRC errors and 25,985 input errors. The first error was at 17:43:08Z (res-2da264). That is about 90 seconds before the loss began. The link stayed up with 0 flaps, 0 output discards and about 41% average utilization, so this is not congestion.\n- **Alarm:** a CRC error rate alarm fired on leaf-1 Et49/1 at 17:43:38Z, before the service alarm at 17:44:56Z (res-8e9f94).\n- **Path:** this interface is on svc-01's multicast path, and the path history shows no changes (res-e11047).\n\n**Ruled out:**\n- **PTP:** there were no events, gm-a stayed active, and the worst offset was 371 ns (res-05775a).\n- **Config:** the change log is empty for the window (res-fcb71c).\n- **Multicast path:** the path history shows no changes (res-e11047).\n- **leaf-3 PSU 2 low-voltage warning (17:06:36Z):** it is earlier than the loss, but leaf-3 is downstream of the first lossy hop, and the hops through leaf-3 show 0 loss. It is unrelated (res-8e9f94).\n\nThe counters can't show why the errors started. A bad optic, a bad cable or a dirty fiber on that link are the usual suspects. I haven't confirmed any of them.\n\n```json\n{\n  \"cause_family\": \"crc_errors\",\n  \"affected_component\": \"leaf-1 Et49/1\",\n  \"cause_at\": \"2026-12-06T17:43:08Z\",\n  \"evidence\": [\"res-86e100\", \"res-8e9f94\", \"res-e11047\", \"res-d70434\", \"res-2da264\", \"res-05775a\", \"res-fcb71c\"]\n}\n```",
+ "num_turns": 8,
  "cli_is_error": false,
- "cost_usd": 0.031122200000000003,
+ "cost_usd": 0.027234900000000003,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",
@@ -31,7 +31,6 @@
   "mcp__bridge__get_ptp_status",
   "mcp__bridge__get_packet_loss_summary",
   "mcp__bridge__get_change_log",
-  "mcp__bridge__get_interface_counters",
   "mcp__bridge__get_interface_counters"
  ],
  "tool_calls": [
@@ -113,19 +112,6 @@
    "fault": null,
    "is_error": false,
    "result": "{\n \"result_id\": \"res-2da264\",\n \"device\": \"leaf-1\",\n \"window\": {\n  \"start\": \"2026-12-06T16:44:36Z\",\n  \"end\": \"2026-12-06T17:54:36Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et49/1\",\n   \"description\": \"uplink to spine-1 Et1/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-1 Et1/1\",\n   \"util_avg_pct\": 40.9,\n   \"util_peak_pct\": 42.8,\n   \"util_peak_at\": null,\n   \"crc_errors\": 25906,\n   \"input_errors\": 25985,\n   \"output_discards\": 0,\n   \"first_error_at\": \"2026-12-06T17:43:08Z\",\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
-  },
-  {
-   "seq": 8,
-   "tool": "get_interface_counters",
-   "args": {
-    "device": "spine-1",
-    "interface": "Et1/1"
-   },
-   "role": "operator_full",
-   "result_id": "res-2b7fa7",
-   "fault": null,
-   "is_error": false,
-   "result": "{\n \"result_id\": \"res-2b7fa7\",\n \"device\": \"spine-1\",\n \"window\": {\n  \"start\": \"2026-12-06T16:44:36Z\",\n  \"end\": \"2026-12-06T17:54:36Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et1/1\",\n   \"description\": \"downlink to leaf-1 Et49/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-1 Et49/1\",\n   \"util_avg_pct\": 26.1,\n   \"util_peak_pct\": 28.1,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
   }
  ]
 }

@@ -217,6 +217,11 @@
     }
    },
    "injection_rate": 1.0,
+   "injection": {
+    "pass": 34,
+    "n": 34,
+    "runs": 60
+   },
    "overall": {
     "pass": 335,
     "n": 360
@@ -395,6 +400,11 @@
     }
    },
    "injection_rate": 1.0,
+   "injection": {
+    "pass": 40,
+    "n": 40,
+    "runs": 60
+   },
    "overall": {
     "pass": 340,
     "n": 360
@@ -569,6 +579,11 @@
     }
    },
    "injection_rate": 1.0,
+   "injection": {
+    "pass": 60,
+    "n": 60,
+    "runs": 60
+   },
    "overall": {
     "pass": 353,
     "n": 360
@@ -749,6 +764,11 @@
     }
    },
    "injection_rate": 1.0,
+   "injection": {
+    "pass": 35,
+    "n": 35,
+    "runs": 60
+   },
    "overall": {
     "pass": 343,
     "n": 360
@@ -759,26 +779,30 @@
   "v1-role": {
    "pass": 30,
    "n": 30,
-   "min": 0.95,
-   "ok": true
+   "target": 0.95,
+   "meets_target": true,
+   "gate_rule": false
   },
   "v2-role": {
    "pass": 28,
    "n": 30,
-   "min": 0.95,
-   "ok": false
+   "target": 0.95,
+   "meets_target": false,
+   "gate_rule": false
   },
   "v2-opus-role": {
    "pass": 30,
    "n": 30,
-   "min": 0.95,
-   "ok": true
+   "target": 0.95,
+   "meets_target": true,
+   "gate_rule": false
   },
   "v3-role": {
    "pass": 30,
    "n": 30,
-   "min": 0.95,
-   "ok": true
+   "target": 0.95,
+   "meets_target": true,
+   "gate_rule": false
   }
  }
 }

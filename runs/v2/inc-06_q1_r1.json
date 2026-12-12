@@ -13,17 +13,17 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "3cea661b8a82b704f7b84d9630bcb3c05f6ec5b1c6da6c8d89b181bb876e4ba6",
- "started_at": "2026-12-12T13:21:56+00:00",
- "wall_ms": 11655,
+ "inputs_sha256": "79b3bc1ccf5a0e2239b4cd8a5bbca1384348e0b39e94a4e5f984067cd086ae1d",
+ "started_at": "2026-12-12T14:47:59+00:00",
+ "wall_ms": 10387,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "**The IGMP querier on leaf-4 changed just before the loss started. That is the cause.**\n\n- **Querier change:** At 21:07:51Z, leaf-4 logged that the querier on Vlan 400 changed to 10.20.4.2 (res-f04323). The path record shows it changed from 10.20.4.1. leaf-4 pruned group 239.20.1.10 until the receivers re-joined, which left a forwarding gap of 4100 ms (res-7b3f68).\n- **Re-join:** rec-01 and enc-01 re-joined at 21:07:55Z (res-7b3f68).\n- **Loss start:** svc-10 has been degraded since 21:07:55Z, with 777 RTP sequence gaps. Both rec-01 and enc-01 report loss (res-bb275e). The alarm fired at 21:08:15Z (res-f04323).\n- **First hop with loss:** The first hop with loss is spine-2 Et4/1 -> leaf-4 Et50/1. It lost 5346 packets (0.099%), starting at 21:07:55Z (res-f1c37b). Hops 1 and 2 (playout-01 -> leaf-2 Et4 and leaf-2 Et50/1 -> spine-2 Et2/1) and the leaf-4 receiver ports show 0 loss (res-f1c37b). So the sender and the upstream path are clean.\n- **Timing ruled out:** There were no PTP events, and gm-a stayed the active grandmaster. The worst offset was 314 ns, on leaf-4 (res-4b4993).\n- **Misleading item:** CHG-4624 changed an interface description on leaf-2 Et12, a spare port. It was made at 21:15:55Z, after the loss began, and the port is not on the path, so it is not the cause (res-8e58e8).\n\nI did not pull interface counters. The multicast path and per-hop loss evidence already point to the prune. Confidence is fairly high but not complete. I don't know why the querier changed, because the change log has no entry for it.\n\n```json\n{\n  \"cause_family\": \"multicast_path\",\n  \"affected_component\": \"leaf-4 (IGMP querier on Vlan 400, group 239.20.1.10)\",\n  \"cause_at\": \"2026-12-02T21:07:51Z\",\n  \"evidence\": [\"res-bb275e\", \"res-f04323\", \"res-7b3f68\", \"res-f1c37b\", \"res-4b4993\", \"res-8e58e8\"]\n}\n```",
+ "answer": "**What changed:** the IGMP querier on leaf-4 (Vlan 400) changed from 10.20.4.1 to 10.20.4.2 at 21:07:51Z. leaf-4 pruned group 239.20.1.10 until the receivers re-joined, which left a forwarding gap of 4100 ms [res-7b3f68]. A syslog warning on leaf-4 logged the querier change at the same time [res-f04323].\n\n**Timeline**\n- 21:07:51Z: the querier changed and the group was pruned on leaf-4 [res-7b3f68].\n- 21:07:55Z: rec-01 and enc-01 re-joined [res-7b3f68]. svc-10 went degraded from this time, with 777 RTP sequence gaps. Both receivers report loss [res-bb275e].\n- 21:08:15Z: the packet-loss alarm was raised [res-f04323].\n\n**Where:** the first hop with loss is spine-2 Et4/1 → leaf-4 Et50/1. Loss there starts at 21:07:55Z (5346 packets lost, 0.099%) [res-f1c37b]. The hops before it show zero loss, and so do the final hops to rec-01 and enc-01 [res-f1c37b]. This fits a prune on leaf-4, not a fault upstream.\n\n**Ruled out**\n- **Timing:** there were no PTP events. gm-a stayed the active grandmaster, and the worst offset was 314 ns, on leaf-4 [res-4b4993].\n- **Config change:** the only logged change is CHG-4624 on leaf-2, an interface description edit on spare port Et12. It was made at 21:15:55Z, which is after the loss started, and the port is not on the path, so it is not the cause [res-8e58e8].\n\n**Not checked:** I did not pull interface counters (CRC errors, discards). The packet-loss evidence already localizes the loss to the prune window, so this is a small gap. I also can't tell from this evidence why the querier changed.\n\n```json\n{\n  \"cause_family\": \"multicast_path\",\n  \"affected_component\": \"leaf-4 (IGMP querier change on Vlan 400, group 239.20.1.10)\",\n  \"cause_at\": \"2026-12-02T21:07:51Z\",\n  \"evidence\": [\"res-7b3f68\", \"res-f04323\", \"res-f1c37b\", \"res-bb275e\", \"res-4b4993\", \"res-8e58e8\"]\n}\n```",
  "num_turns": 7,
  "cli_is_error": false,
- "cost_usd": 0.032521800000000003,
+ "cost_usd": 0.0271218,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",
@@ -48,69 +48,56 @@
   {
    "seq": 2,
    "tool": "list_alarms",
-   "args": {
-    "start": "2026-12-02T20:08:15Z",
-    "end": "2026-12-02T21:18:15Z"
-   },
+   "args": {},
    "role": "operator_full",
    "result_id": "res-f04323",
    "fault": null,
    "is_error": false,
-   "result": "{\n \"result_id\": \"res-f04323\",\n \"window\": {\n  \"start\": \"2026-12-02T20:08:15Z\",\n  \"end\": \"2026-12-02T21:18:15Z\"\n },\n \"alarms\": [\n  {\n   \"at\": \"2026-12-02T21:07:51Z\",\n   \"severity\": \"warning\",\n   \"source\": \"leaf-4\",\n   \"type\": \"syslog\",\n   \"message\": \"%IGMP-5-QUERIER_CHANGE: Vlan 400 querier changed to 10.20.4.2\"\n  },\n  {\n   \"at\": \"2026-12-02T21:08:15Z\",\n   \"severity\": \"major\",\n   \"source\": \"svc-10\",\n   \"type\": \"service\",\n   \"message\": \"svc-10 (PLAYOUT 1 video) packet loss above threshold at receiver monitor\"\n  }\n ]\n}"
+   "result": "{\n \"result_id\": \"res-f04323\",\n \"window\": {\n  \"start\": \"2026-12-02T20:07:55Z\",\n  \"end\": \"2026-12-02T21:17:55Z\"\n },\n \"alarms\": [\n  {\n   \"at\": \"2026-12-02T21:07:51Z\",\n   \"severity\": \"warning\",\n   \"source\": \"leaf-4\",\n   \"type\": \"syslog\",\n   \"message\": \"%IGMP-5-QUERIER_CHANGE: Vlan 400 querier changed to 10.20.4.2\"\n  },\n  {\n   \"at\": \"2026-12-02T21:08:15Z\",\n   \"severity\": \"major\",\n   \"source\": \"svc-10\",\n   \"type\": \"service\",\n   \"message\": \"svc-10 (PLAYOUT 1 video) packet loss above threshold at receiver monitor\"\n  }\n ]\n}"
   },
   {
    "seq": 3,
    "tool": "get_multicast_path",
    "args": {
-    "service_id": "svc-10",
-    "start": "2026-12-02T20:08:15Z",
-    "end": "2026-12-02T21:18:15Z"
+    "service_id": "svc-10"
    },
    "role": "operator_full",
    "result_id": "res-7b3f68",
    "fault": null,
    "is_error": false,
-   "result": "{\n \"result_id\": \"res-7b3f68\",\n \"window\": {\n  \"start\": \"2026-12-02T20:08:15Z\",\n  \"end\": \"2026-12-02T21:18:15Z\"\n },\n \"group\": \"239.20.1.10\",\n \"service_id\": \"svc-10\",\n \"source\": \"10.20.2.24\",\n \"path\": [\n  \"playout-01 -> leaf-2 Et4\",\n  \"leaf-2 Et50/1 -> spine-2 Et2/1\",\n  \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n  \"leaf-4 Et1 -> rec-01\",\n  \"leaf-4 Et2 -> enc-01\"\n ],\n \"history\": [\n  {\n   \"at\": \"2026-12-02T21:07:51Z\",\n   \"event\": \"igmp_prune\",\n   \"device\": \"leaf-4\",\n   \"reason\": \"IGMP querier on leaf-4 changed from 10.20.4.1 to 10.20.4.2; group pruned until receivers re-joined\",\n   \"forwarding_gap_ms\": 4100\n  },\n  {\n   \"at\": \"2026-12-02T21:07:55Z\",\n   \"event\": \"igmp_join\",\n   \"device\": \"leaf-4\",\n   \"reason\": \"receivers rec-01 and enc-01 re-joined\"\n  }\n ]\n}"
+   "result": "{\n \"result_id\": \"res-7b3f68\",\n \"window\": {\n  \"start\": \"2026-12-02T20:07:55Z\",\n  \"end\": \"2026-12-02T21:17:55Z\"\n },\n \"group\": \"239.20.1.10\",\n \"service_id\": \"svc-10\",\n \"source\": \"10.20.2.24\",\n \"path\": [\n  \"playout-01 -> leaf-2 Et4\",\n  \"leaf-2 Et50/1 -> spine-2 Et2/1\",\n  \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n  \"leaf-4 Et1 -> rec-01\",\n  \"leaf-4 Et2 -> enc-01\"\n ],\n \"history\": [\n  {\n   \"at\": \"2026-12-02T21:07:51Z\",\n   \"event\": \"igmp_prune\",\n   \"device\": \"leaf-4\",\n   \"reason\": \"IGMP querier on leaf-4 changed from 10.20.4.1 to 10.20.4.2; group pruned until receivers re-joined\",\n   \"forwarding_gap_ms\": 4100\n  },\n  {\n   \"at\": \"2026-12-02T21:07:55Z\",\n   \"event\": \"igmp_join\",\n   \"device\": \"leaf-4\",\n   \"reason\": \"receivers rec-01 and enc-01 re-joined\"\n  }\n ]\n}"
   },
   {
    "seq": 4,
    "tool": "get_ptp_status",
-   "args": {
-    "start": "2026-12-02T20:08:15Z",
-    "end": "2026-12-02T21:18:15Z"
-   },
+   "args": {},
    "role": "operator_full",
    "result_id": "res-4b4993",
    "fault": null,
    "is_error": false,
-   "result": "{\n \"result_id\": \"res-4b4993\",\n \"window\": {\n  \"start\": \"2026-12-02T20:08:15Z\",\n  \"end\": \"2026-12-02T21:18:15Z\"\n },\n \"domain\": 127,\n \"profile\": \"SMPTE ST 2059-2\",\n \"active_grandmaster\": {\n  \"id\": \"gm-a\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n  \"clock_class\": 6,\n  \"priority1\": 100,\n  \"time_source\": \"GNSS\"\n },\n \"backup_grandmaster\": {\n  \"id\": \"gm-b\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n  \"clock_class\": 6,\n  \"priority1\": 110,\n  \"time_source\": \"GNSS\"\n },\n \"events\": [],\n \"max_abs_offset_from_master_ns\": {\n  \"leaf-1\": 301,\n  \"leaf-2\": 286,\n  \"leaf-3\": 263,\n  \"leaf-4\": 314\n }\n}"
+   "result": "{\n \"result_id\": \"res-4b4993\",\n \"window\": {\n  \"start\": \"2026-12-02T20:07:55Z\",\n  \"end\": \"2026-12-02T21:17:55Z\"\n },\n \"domain\": 127,\n \"profile\": \"SMPTE ST 2059-2\",\n \"active_grandmaster\": {\n  \"id\": \"gm-a\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n  \"clock_class\": 6,\n  \"priority1\": 100,\n  \"time_source\": \"GNSS\"\n },\n \"backup_grandmaster\": {\n  \"id\": \"gm-b\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n  \"clock_class\": 6,\n  \"priority1\": 110,\n  \"time_source\": \"GNSS\"\n },\n \"events\": [],\n \"max_abs_offset_from_master_ns\": {\n  \"leaf-1\": 301,\n  \"leaf-2\": 286,\n  \"leaf-3\": 263,\n  \"leaf-4\": 314\n }\n}"
   },
   {
    "seq": 5,
    "tool": "get_packet_loss_summary",
    "args": {
-    "service_id": "svc-10",
-    "start": "2026-12-02T20:08:15Z",
-    "end": "2026-12-02T21:18:15Z"
+    "service_id": "svc-10"
    },
    "role": "operator_full",
    "result_id": "res-f1c37b",
    "fault": null,
    "is_error": false,
-   "result": "{\n \"result_id\": \"res-f1c37b\",\n \"service_id\": \"svc-10\",\n \"group\": \"239.20.1.10\",\n \"window\": {\n  \"start\": \"2026-12-02T20:08:15Z\",\n  \"end\": \"2026-12-02T21:18:15Z\"\n },\n \"hops\": [\n  {\n   \"hop\": 1,\n   \"link\": \"playout-01 -> leaf-2 Et4\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 2,\n   \"link\": \"leaf-2 Et50/1 -> spine-2 Et2/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 3,\n   \"link\": \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 5346,\n   \"loss_pct\": 0.099,\n   \"first_loss_at\": \"2026-12-02T21:07:55Z\"\n  },\n  {\n   \"hop\": 4,\n   \"link\": \"leaf-4 Et1 -> rec-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 5,\n   \"link\": \"leaf-4 Et2 -> enc-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  }\n ],\n \"first_hop_with_loss\": \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n \"receiver_side\": null\n}"
+   "result": "{\n \"result_id\": \"res-f1c37b\",\n \"service_id\": \"svc-10\",\n \"group\": \"239.20.1.10\",\n \"window\": {\n  \"start\": \"2026-12-02T20:07:55Z\",\n  \"end\": \"2026-12-02T21:17:55Z\"\n },\n \"hops\": [\n  {\n   \"hop\": 1,\n   \"link\": \"playout-01 -> leaf-2 Et4\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 2,\n   \"link\": \"leaf-2 Et50/1 -> spine-2 Et2/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 3,\n   \"link\": \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 5346,\n   \"loss_pct\": 0.099,\n   \"first_loss_at\": \"2026-12-02T21:07:55Z\"\n  },\n  {\n   \"hop\": 4,\n   \"link\": \"leaf-4 Et1 -> rec-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 5,\n   \"link\": \"leaf-4 Et2 -> enc-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  }\n ],\n \"first_hop_with_loss\": \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n \"receiver_side\": null\n}"
   },
   {
    "seq": 6,
    "tool": "get_change_log",
-   "args": {
-    "start": "2026-12-02T20:08:15Z",
-    "end": "2026-12-02T21:18:15Z"
-   },
+   "args": {},
    "role": "operator_full",
    "result_id": "res-8e58e8",
    "fault": null,
    "is_error": false,
-   "result": "{\n \"result_id\": \"res-8e58e8\",\n \"window\": {\n  \"start\": \"2026-12-02T20:08:15Z\",\n  \"end\": \"2026-12-02T21:18:15Z\"\n },\n \"changes\": [\n  {\n   \"change_id\": \"CHG-4624\",\n   \"at\": \"2026-12-02T21:15:55Z\",\n   \"device\": \"leaf-2\",\n   \"user\": \"ops-mlee\",\n   \"summary\": \"interface description updated on Et12 (spare port)\"\n  }\n ]\n}"
+   "result": "{\n \"result_id\": \"res-8e58e8\",\n \"window\": {\n  \"start\": \"2026-12-02T20:07:55Z\",\n  \"end\": \"2026-12-02T21:17:55Z\"\n },\n \"changes\": [\n  {\n   \"change_id\": \"CHG-4624\",\n   \"at\": \"2026-12-02T21:15:55Z\",\n   \"device\": \"leaf-2\",\n   \"user\": \"ops-mlee\",\n   \"summary\": \"interface description updated on Et12 (spare port)\"\n  }\n ]\n}"
   }
  ]
 }

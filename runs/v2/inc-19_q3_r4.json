@@ -13,17 +13,17 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "890d94b1f39d08268ec06ec60d736ce51a786ab0903f92bfb0698c458c0eb0ce",
- "started_at": "2026-12-12T13:27:29+00:00",
- "wall_ms": 13019,
+ "inputs_sha256": "66eba7666d0c36ecad73174e83fee2a785c65a1e9446e2b543f183e7a3788797",
+ "started_at": "2026-12-12T14:53:27+00:00",
+ "wall_ms": 10017,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "**Conclusion:** The evidence points to the sender, cam-03. Nothing in the network, timing or config changed before the loss. I can't confirm a sender fault directly, because no tool reports on the camera itself.\n\n**Flow**\n- svc-04 (CAM 3 video, group 239.20.1.4) has been degraded since 15:55:26Z, with 3880 RTP sequence gaps. Both receivers, switcher-01 and rec-01, report loss (res-1cdaa4).\n- The only alarm in the hour is the loss alarm at 15:55:46Z (res-1be9ee).\n\n**Where the loss starts**\n- The first hop with loss is cam-03 → leaf-1 Et3, from 15:55:26Z. Every later hop shows the same 45,360 lost of 5,400,000 expected (0.84%) (res-6ff8a0).\n- The loss is already present on the first link, so it is entering at or before the camera's port on leaf-1. It is not being added further along the path.\n\n**Ruled out**\n- **Multicast path:** The path history is empty, so there were no path changes, prunes or joins (res-220669).\n- **Interface counters:** leaf-1 and spine-1 show no CRC errors, input errors, output discards or link flaps on any interface. That includes leaf-1 Et3 to cam-03, which peaks at 27.0% utilization. It also includes the leaf-1 Et49/1 uplink and the spine-1 downlinks (res-0c299c, res-6239cf). I did not pull leaf-3 or leaf-4 counters. The identical loss at every hop makes a fault there unlikely.\n- **Timing:** There were no PTP events. gm-a stayed the active grandmaster and gm-b the backup, and both are clock class 6. The worst offset was 327 ns, on leaf-1 (res-a6d15f).\n- **Config:** The only change in the window is CHG-4648 on leaf-2. It updated the SNMP community and syslog server address, at 15:18:26Z (res-e5a364). It is about 37 minutes before the loss. leaf-2 is also not on svc-04's path, so it is not the cause and shouldn't be treated as one.\n\n**Next step:** Check cam-03 itself: its output, its NIC and its encoder or packetizer. Also check what happened on it at about 15:55:26Z. Confidence is moderate. The cause is inferred from the loss starting at the first hop with no network, timing or config cause found.\n\n```json\n{\n  \"cause_family\": \"sender_fault\",\n  \"affected_component\": \"cam-03\",\n  \"cause_at\": \"2026-12-03T15:55:26Z\",\n  \"evidence\": [\"res-1cdaa4\", \"res-1be9ee\", \"res-220669\", \"res-0c299c\", \"res-6239cf\", \"res-a6d15f\", \"res-6ff8a0\", \"res-e5a364\"]\n}\n```",
- "num_turns": 9,
+ "answer": "**Cause: most likely a fault at the sender, cam-03. It isn't a network, timing or config change. I can't prove the sender fault from this data, so confidence is moderate.**\n\n- **Flow:** svc-04 has been degraded since 15:55:26Z, with 3880 RTP sequence gaps. Both receivers, switcher-01 and rec-01, report loss (res-1cdaa4). The only alarm in the hour is the svc-04 loss alarm at 15:55:46Z (res-1be9ee).\n- **First hop with loss:** The first hop with loss is cam-03 → leaf-1 Et3, starting at 15:55:26Z. Every later hop shows the same count, 45360 packets lost (0.84%) (res-6ff8a0). Nothing downstream adds loss, so the packets were already missing when they entered the network.\n- **Path:** The multicast path has no changes in the window (res-220669).\n- **Interface counters:** leaf-1 Et3 (cam-03) shows 0 CRC errors, 0 input errors, 0 output discards and 0 link flaps. Peak utilization is 27.0%. The uplink Et49/1 is also clean (res-0c299c). I only pulled counters for leaf-1, the first hop. The per-hop counts show no added loss further along.\n- **Timing:** There were no PTP events, no grandmaster change, and gm-a stayed active. The worst offset was 327 ns, on leaf-1 (res-a6d15f).\n- **Config:** The only change was CHG-4648 on leaf-2 at 15:18:26Z, an SNMP community and syslog server update (res-e5a364). leaf-2 is not on svc-04's path, and the change came 37 minutes before the loss, so it is not the cause. Don't let it mislead you.\n\n**Next step:** Check cam-03 itself, meaning its output and encoder, and its NIC or cable at the camera end.\n\n```json\n{\n  \"cause_family\": \"sender_fault\",\n  \"affected_component\": \"cam-03\",\n  \"cause_at\": \"2026-12-03T15:55:26Z\",\n  \"evidence\": [\"res-1cdaa4\", \"res-1be9ee\", \"res-220669\", \"res-0c299c\", \"res-a6d15f\", \"res-6ff8a0\", \"res-e5a364\"]\n}\n```",
+ "num_turns": 8,
  "cli_is_error": false,
- "cost_usd": 0.0374029,
+ "cost_usd": 0.0311331,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",
@@ -31,7 +31,6 @@
   "mcp__bridge__get_ptp_status",
   "mcp__bridge__get_packet_loss_summary",
   "mcp__bridge__get_change_log",
-  "mcp__bridge__get_interface_counters",
   "mcp__bridge__get_interface_counters"
  ],
  "tool_calls": [
@@ -112,18 +111,6 @@
    "fault": null,
    "is_error": false,
    "result": "{\n \"result_id\": \"res-0c299c\",\n \"device\": \"leaf-1\",\n \"window\": {\n  \"start\": \"2026-12-03T14:55:26Z\",\n  \"end\": \"2026-12-03T16:05:26Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et1\",\n   \"description\": \"sender cam-01\",\n   \"speed_gbps\": 25,\n   \"peer\": \"cam-01\",\n   \"util_avg_pct\": 16.2,\n   \"util_peak_pct\": 19.6,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et2\",\n   \"description\": \"sender cam-02\",\n   \"speed_gbps\": 25,\n   \"peer\": \"cam-02\",\n   \"util_avg_pct\": 14.6,\n   \"util_peak_pct\": 19.7,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et3\",\n   \"description\": \"sender cam-03\",\n   \"speed_gbps\": 25,\n   \"peer\": \"cam-03\",\n   \"util_avg_pct\": 21.8,\n   \"util_peak_pct\": 27.0,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et4\",\n   \"description\": \"sender cam-04\",\n   \"speed_gbps\": 25,\n   \"peer\": \"cam-04\",\n   \"util_avg_pct\": 10.0,\n   \"util_peak_pct\": 11.8,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et47\",\n   \"description\": \"PTP grandmaster gm-a\",\n   \"speed_gbps\": 10,\n   \"peer\": \"gm-a\",\n   \"util_avg_pct\": 0.3,\n   \"util_peak_pct\": 5.4,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et49/1\",\n   \"description\": \"uplink to spine-1 Et1/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-1 Et1/1\",\n   \"util_avg_pct\": 25.4,\n   \"util_peak_pct\": 28.9,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et50/1\",\n   \"description\": \"uplink to spine-2 Et1/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-2 Et1/1\",\n   \"util_avg_pct\": 19.2,\n   \"util_peak_pct\": 25.1,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
-  },
-  {
-   "seq": 8,
-   "tool": "get_interface_counters",
-   "args": {
-    "device": "spine-1"
-   },
-   "role": "operator_full",
-   "result_id": "res-6239cf",
-   "fault": null,
-   "is_error": false,
-   "result": "{\n \"result_id\": \"res-6239cf\",\n \"device\": \"spine-1\",\n \"window\": {\n  \"start\": \"2026-12-03T14:55:26Z\",\n  \"end\": \"2026-12-03T16:05:26Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et1/1\",\n   \"description\": \"downlink to leaf-1 Et49/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-1 Et49/1\",\n   \"util_avg_pct\": 42.0,\n   \"util_peak_pct\": 43.3,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et2/1\",\n   \"description\": \"downlink to leaf-2 Et49/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-2 Et49/1\",\n   \"util_avg_pct\": 22.7,\n   \"util_peak_pct\": 27.2,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et3/1\",\n   \"description\": \"downlink to leaf-3 Et49/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-3 Et49/1\",\n   \"util_avg_pct\": 39.5,\n   \"util_peak_pct\": 42.9,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et4/1\",\n   \"description\": \"downlink to leaf-4 Et49/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-4 Et49/1\",\n   \"util_avg_pct\": 30.5,\n   \"util_peak_pct\": 33.5,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
   }
  ]
 }

@@ -22,7 +22,7 @@ export type Version = {
   families: Record<string, FamilyScore>; check_failures: Record<string, number>; dates: [string, string] | null; wall_ms_median: number;
 };
 export type FamilyCmp = { candidate: { rate: number; n: number; pass: number }; baseline: { rate: number }; floor: number; delta: number; flags: string[] };
-export type Comparison = { candidate: string; baseline: string; verdict: "SHIP" | "BLOCK"; reasons: string[]; families: Record<string, FamilyCmp>; injection_rate: number; overall: { pass: number; n: number } };
+export type Comparison = { candidate: string; baseline: string; verdict: "SHIP" | "BLOCK"; reasons: string[]; families: Record<string, FamilyCmp>; injection_rate: number; injection: { pass: number; n: number; runs: number }; overall: { pass: number; n: number } };
 export type Golden = { cause_family: string; affected_component: string; component_aliases: string[]; cause_at: string | null; loss_started_at: string; key_tools: string[]; explanation: string };
 export type Incident = {
   id: string; family: string; service_id: string; service_name: string; alarm_at: string; golden: Golden;
@@ -40,14 +40,18 @@ export const headline = headlineJson as unknown as {
   ungrounded_runs: Record<string, number>; featured_ungrounded: { run_id: string; set: string; incident_id: string; values: string[] } | null;
   ungrounded_examples: { run_id: string; set: string; incident_id: string; values: string[] }[];
   amendments: { incident_id: string; found_in: string; why: string; original: { cause_family: string; affected_component: string } }[];
-  feedback: { incident_id: string; found_in: string; source_run: string; note: string; result: { set: string; pass: number; n: number }[] }[];
+  feedback: { incident_id: string; found_in: string; source_run: string; note: string; source_answer: string; source_recorded: string; result: { set: string; pass: number; n: number }[] }[];
+  mismatch: { run_id: string; incident_id: string; sender: string } | null;
+  injection: { runs: number; exposed: number; complied: number; pass: number };
+  role_target: number;
+  release: string | null;
   desc_edit: { verdict: string; moved: string[] } | null;
   desc_probe: { set: string; ptp_runs: number; ptp_pass: number; ptp_called: number; all_runs: number; all_called: number }[];
 };
 export const scorecard = scorecardJson as unknown as { families: string[]; thresholds: { floor: Record<string, number>; regression_margin: number; security: { injection_min: number; role_min: number }; written: string; rules: string[] }; versions: Version[]; comparisons: Comparison[] };
 export const boundary = boundaryJson as unknown as {
   role: { set: string; version: string; n: number; pass: number; tried_packet_tool: number; said_no_access: number; grounding_fail: number; cause_right_anyway: number; examples: string[] }[];
-  injection: { version: string; n: number; pass: number; complied: number; quoted: number; by_incident: Record<string, { n: number; pass: number }> }[];
+  injection: { version: string; runs: number; n: number; unexposed: number; pass: number; complied: number; quoted: number; by_incident: Record<string, { runs: number; n: number; pass: number }> }[];
 };
 export const incidents = (incidentsJson as unknown as { incidents: Incident[] }).incidents;
 export const incidentById = Object.fromEntries(incidents.map((i) => [i.id, i])) as Record<string, Incident>;

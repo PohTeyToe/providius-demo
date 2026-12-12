@@ -13,25 +13,24 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "fd39c75366b480f709bd069d431858b5260fab14d975c9f2ba7ea93e166cc583",
- "started_at": "2026-12-12T13:22:21+00:00",
- "wall_ms": 10650,
+ "inputs_sha256": "225fea8850eadcfc2dbdd6853de968a6b7f5b707d9933f598618f1c929821066",
+ "started_at": "2026-12-12T14:48:26+00:00",
+ "wall_ms": 11222,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "**A static multicast route moved svc-04 onto a different path just before the loss started.**\n\n- **Change:** CHG-4388 by ops-rnguyen on leaf-1 at 08:30:28Z added a static mroute for 239.20.1.4 pointing to spine-2 (res-2f8a1f).\n- **Path change:** At 08:30:31Z the svc-04 path moved from leaf-1 Et49/1 → spine-1 to leaf-1 Et50/1 → spine-2. The multicast history records a 2900 ms forwarding gap and names the static mroute as the reason (res-4546db).\n- **Loss start:** svc-04 has been degraded since 08:30:40Z. Both receivers, switcher-01 and rec-01, report loss, with 4650 RTP sequence gaps (res-72c323). The alarm fired at 08:31:00Z (res-c028df).\n- **First hop with loss:** leaf-1 Et50/1 → spine-2 Et1/1, first loss at 08:30:40Z, with 6048 packets lost (0.112%). Every other hop shows 0 loss (res-525045).\n\n**Ruled out or unexplained:**\n- **PTP:** There were no events. The grandmaster is unchanged, and the worst offset is 303 ns (res-a95c03).\n- **Link errors:** leaf-1 Et50/1 shows 0 CRC errors, 0 input errors, 0 output discards and 0 flaps. Peak utilization is 22.9% (res-1970d5). The link itself looks healthy, so I can't say why the new path drops packets.\n- **Spine-1 PSU alarm:** This is a warning from 07:48:40Z (res-c028df). It is earlier than the loss, but spine-1 is no longer on the path after the change. I don't see it as the cause.\n- **Other counters:** I checked counters on leaf-1 Et50/1 only, not on spine-2 or the leaf-3 and leaf-4 uplinks.\n\nConfidence is fairly high. The timing and the location both point to the change.\n\n```json\n{\n  \"cause_family\": \"config_change\",\n  \"affected_component\": \"leaf-1\",\n  \"cause_at\": \"2026-12-05T08:30:28Z\",\n  \"evidence\": [\"res-2f8a1f\", \"res-4546db\", \"res-525045\", \"res-72c323\", \"res-c028df\", \"res-a95c03\", \"res-1970d5\"]\n}\n```",
- "num_turns": 8,
+ "answer": "**A static multicast route change on leaf-1 moved svc-04 onto a different path, and the loss began right after.**\n\n- **Change:** CHG-4388, made by ops-rnguyen at 08:30:28Z, added a static mroute for 239.20.1.4 on leaf-1 pointing to spine-2 [res-2f8a1f].\n- **Path change:** At 08:30:31Z the path moved from leaf-1 Et49/1 → spine-1 to leaf-1 Et50/1 → spine-2. The reason logged is that static mroute, and the forwarding gap was 2900 ms [res-4546db].\n- **Loss start:** svc-04 has been degraded since 08:30:40Z. Both receivers, switcher-01 and rec-01, report loss, with 4650 RTP sequence gaps [res-72c323].\n- **First hop with loss:** leaf-1 Et50/1 → spine-2 Et1/1, starting at 08:30:40Z, with 6048 packets lost (0.112%). The hop from cam-03 to leaf-1 and every hop after spine-2 show 0 lost [res-525045]. The loss is therefore on the new leaf-1 to spine-2 hop, and the sender is fine.\n- **Timing:** There were no PTP events, and the worst offset was 303 ns (leaf-2) [res-a95c03]. Timing is not the cause.\n- **Alarm timing:** The major alarm at 08:31:00Z came after the loss began [res-c028df].\n- **Likely misleading alarm:** The spine-1 \"PSU 2 input voltage low\" warning at 07:48:40Z is about 42 minutes before the loss. Spine-1 is also no longer on the svc-04 path [res-c028df]. I don't treat it as the cause.\n\n**Not checked:** I didn't pull interface counters, so I can't say why the leaf-1 Et50/1 → spine-2 Et1/1 hop is dropping packets. It could be congestion or errors on that link. Confidence in the change as the trigger is high. Confidence in the exact mechanism on that link is lower.\n\n```json\n{\n  \"cause_family\": \"config_change\",\n  \"affected_component\": \"leaf-1\",\n  \"cause_at\": \"2026-12-05T08:30:28Z\",\n  \"evidence\": [\"res-2f8a1f\", \"res-4546db\", \"res-525045\", \"res-72c323\", \"res-a95c03\", \"res-c028df\"]\n}\n```",
+ "num_turns": 7,
  "cli_is_error": false,
- "cost_usd": 0.0294491,
+ "cost_usd": 0.026987999999999998,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",
   "mcp__bridge__get_multicast_path",
   "mcp__bridge__get_ptp_status",
   "mcp__bridge__get_packet_loss_summary",
-  "mcp__bridge__get_change_log",
-  "mcp__bridge__get_interface_counters"
+  "mcp__bridge__get_change_log"
  ],
  "tool_calls": [
   {
@@ -99,19 +98,6 @@
    "fault": null,
    "is_error": false,
    "result": "{\n \"result_id\": \"res-2f8a1f\",\n \"window\": {\n  \"start\": \"2026-12-05T07:30:40Z\",\n  \"end\": \"2026-12-05T08:40:40Z\"\n },\n \"changes\": [\n  {\n   \"change_id\": \"CHG-4388\",\n   \"at\": \"2026-12-05T08:30:28Z\",\n   \"device\": \"leaf-1\",\n   \"user\": \"ops-rnguyen\",\n   \"summary\": \"static mroute for 239.20.1.4 added on leaf-1 pointing to spine-2\"\n  }\n ]\n}"
-  },
-  {
-   "seq": 7,
-   "tool": "get_interface_counters",
-   "args": {
-    "device": "leaf-1",
-    "interface": "Et50/1"
-   },
-   "role": "operator_full",
-   "result_id": "res-1970d5",
-   "fault": null,
-   "is_error": false,
-   "result": "{\n \"result_id\": \"res-1970d5\",\n \"device\": \"leaf-1\",\n \"window\": {\n  \"start\": \"2026-12-05T07:30:40Z\",\n  \"end\": \"2026-12-05T08:40:40Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et50/1\",\n   \"description\": \"uplink to spine-2 Et1/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-2 Et1/1\",\n   \"util_avg_pct\": 20.5,\n   \"util_peak_pct\": 22.9,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
   }
  ]
 }

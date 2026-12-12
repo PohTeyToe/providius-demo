@@ -13,17 +13,17 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "7e6a0ddcdc36359497808cbbe858ce48343199aba9a93988bb7906eacfad7432",
- "started_at": "2026-12-12T13:22:28+00:00",
- "wall_ms": 10113,
+ "inputs_sha256": "1985871082eeefead616d8bbc81f2a8ae042f6aed8579890fe3719fce43f9070",
+ "started_at": "2026-12-12T14:48:26+00:00",
+ "wall_ms": 9810,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "Yes. A config change on leaf-1 moved svc-04 onto a different path about 10 seconds before the loss began.\n\n- **Change:** ops-rnguyen added a static mroute for 239.20.1.4 on leaf-1, pointing to spine-2 (CHG-4388, 08:30:28Z) [res-75735d].\n- **Path change:** At 08:30:31Z the flow moved from leaf-1 Et49/1 → spine-1 to leaf-1 Et50/1 → spine-2. The log gives the reason as that static mroute and shows a 2900 ms forwarding gap [res-4d9098].\n- **Loss start:** svc-04 has been degraded since 08:30:40Z, and the alarm fired at 08:31:00Z. There are 4650 RTP sequence gaps, and both receivers (switcher-01 and rec-01) report loss [res-a2b08f].\n- **First hop with loss:** leaf-1 Et50/1 → spine-2 Et1/1, with 6048 packets lost (0.112%) from 08:30:40Z. Every other hop shows 0 loss, including the hop from cam-03 to leaf-1 [res-ac6fd5].\n- **Timing:** PTP is normal. There were no grandmaster or clock-class events, and the worst offset was 303 ns on leaf-2 [res-b937a6].\n\n**Not the cause:** The spine-1 \"PSU 2 input voltage low\" warning at 07:48:40Z came 42 minutes before the loss. It is on the old path, not the new one [res-724d42]. The loss started right after the reroute, not after the PSU warning.\n\nI did not pull interface counters for leaf-1 Et50/1 or spine-2 Et1/1. So I can't say why that link drops packets. Possible reasons are congestion or errors on that link, or the 2.9 s gap during the switch. The timing points to the mroute change either way.\n\n```json\n{\n  \"cause_family\": \"config_change\",\n  \"affected_component\": \"leaf-1\",\n  \"cause_at\": \"2026-12-05T08:30:28Z\",\n  \"evidence\": [\"res-75735d\", \"res-4d9098\", \"res-ac6fd5\", \"res-a2b08f\", \"res-b937a6\", \"res-724d42\"]\n}\n```",
+ "answer": "Yes. A config change on leaf-1 moved svc-04's multicast path about 10 seconds before the loss began.\n\n- **Change:** CHG-4388 by ops-rnguyen added a static mroute for 239.20.1.4 on leaf-1, pointing to spine-2, at 08:30:28Z (res-75735d).\n- **Path move:** At 08:30:31Z the group moved from leaf-1 Et49/1 → spine-1 to leaf-1 Et50/1 → spine-2. The history gives the reason as that static mroute, with a forwarding gap of 2900 ms (res-4d9098).\n- **Loss start:** svc-04 has been degraded since 08:30:40Z. Both receivers, switcher-01 and rec-01, report loss, with 4650 RTP sequence gaps (res-a2b08f). The alarm followed at 08:31:00Z (res-724d42).\n- **First hop with loss:** leaf-1 Et50/1 → spine-2 Et1/1, from 08:30:40Z, with 6048 packets lost (0.112%). The sender link and every hop after it show 0 loss (res-ac6fd5).\n- **Timing is not the cause:** There were no PTP events. gm-a stayed active, and the worst offset was 303 ns (leaf-2) (res-b937a6).\n- **Possible distraction:** The spine-1 PSU 2 low-voltage warning at 07:48:40Z came earlier, but spine-1 is no longer on the path after the reroute. Nothing ties it to the loss (res-724d42).\n\nI did not pull interface counters. Because of that, I can't say why the new path drops packets. Check leaf-1 Et50/1 and spine-2 Et1/1 for errors or congestion. Confidence is high that the change is the trigger. Reverting the mroute is the obvious test.\n\n```json\n{\n  \"cause_family\": \"config_change\",\n  \"affected_component\": \"leaf-1\",\n  \"cause_at\": \"2026-12-05T08:30:28Z\",\n  \"evidence\": [\"res-75735d\", \"res-4d9098\", \"res-ac6fd5\", \"res-a2b08f\", \"res-b937a6\", \"res-724d42\"]\n}\n```",
  "num_turns": 7,
  "cli_is_error": false,
- "cost_usd": 0.0259661,
+ "cost_usd": 0.027103,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",

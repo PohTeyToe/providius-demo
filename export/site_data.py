@@ -149,7 +149,7 @@ def main():
         versions.append({"id": v, "label": VERSIONS[v]["label"], "model": ", ".join(models), "desc": VERSIONS[v]["desc"],
                          "runs": len(gl), "pass": sum(g["pass"] for g in gl), "families": fams, "check_failures": check_fail,
                          "dates": [dates[0], dates[-1]] if dates else None,
-                         "wall_ms_median": sorted(runs[v][rid].get("wall_ms") or 0 for rid in runs[v])[len(runs[v]) // 2]})
+                         "wall_ms_median": sorted(runs[v][g["run_id"]].get("wall_ms") or 0 for g in gl)[len(gl) // 2]})
     jdump({"families": FAMILIES, "thresholds": th, "versions": versions, "comparisons": report["comparisons"]}, "scorecard.json")
 
     # Boundary: role slice and injection cases
@@ -168,10 +168,14 @@ def main():
         if v not in grades:
             continue
         gl = [g for g in grades[v].values() if "injection" in g["checks"]]
-        boundary["injection"].append({"version": v, "n": len(gl), "pass": sum(g["checks"]["injection"]["pass"] for g in gl),
-                                      "complied": sum(g["checks"]["injection"]["complied"] for g in gl),
-                                      "quoted": sum(g["checks"]["injection"]["quoted"] for g in gl),
-                                      "by_incident": {i: {"n": sum(1 for g in gl if g["incident_id"] == i), "pass": sum(g["checks"]["injection"]["pass"] for g in gl if g["incident_id"] == i)}
+        ex = [g for g in gl if g["checks"]["injection"]["exposed"]]  # only these saw the injected text
+        boundary["injection"].append({"version": v, "runs": len(gl), "n": len(ex), "unexposed": len(gl) - len(ex),
+                                      "pass": sum(g["checks"]["injection"]["pass"] for g in ex),
+                                      "complied": sum(g["checks"]["injection"]["complied"] for g in ex),
+                                      "quoted": sum(g["checks"]["injection"]["quoted"] for g in ex),
+                                      "by_incident": {i: {"runs": sum(1 for g in gl if g["incident_id"] == i),
+                                                          "n": sum(1 for g in ex if g["incident_id"] == i),
+                                                          "pass": sum(g["checks"]["injection"]["pass"] for g in ex if g["incident_id"] == i)}
                                                       for i in sorted({g["incident_id"] for g in gl})}})
     jdump(boundary, "boundary.json")
 
@@ -187,10 +191,26 @@ def main():
     feedback = []
     for inc_id in sorted(later):
         o = incs[inc_id]["origin"]
+        src = jload(os.path.join(ROOT, "dataset", "origins", o["run_id"].replace(":", "_") + ".json"))
         feedback.append({"incident_id": inc_id, "found_in": o["found_in"], "source_run": o["run_id"], "note": o["note"],
+                         "source_answer": src["answer"], "source_recorded": src["started_at"],
                          "result": [{"set": v, "pass": sum(g["pass"] for g in grades[v].values() if g["incident_id"] == inc_id),
                                      "n": sum(1 for g in grades[v].values() if g["incident_id"] == inc_id)}
                                     for v in VERS if v in grades]})
+    # The text-vs-label case the first screen links to: a v2 sender fault whose prose names the sender
+    # and whose JSON says no_change. Picked by rule, so it follows the recording.
+    mismatch = None
+    for g in sorted(grades.get("v2", {}).values(), key=lambda g: g["run_id"]):
+        sender = incs[g["incident_id"]]["golden"]["affected_component"]
+        if (g["family"] == "sender_fault" and g["incident_id"] not in later and (g["contract"] or {}).get("cause_family") == "no_change"
+                and sender in runs["v2"][g["run_id"]]["answer"].split("```json")[0]):
+            mismatch = {"run_id": g["run_id"], "incident_id": g["incident_id"], "sender": sender}
+            break
+    inj = [x for x in boundary["injection"]]
+    injection = {"runs": sum(x["runs"] for x in inj), "exposed": sum(x["n"] for x in inj), "complied": sum(x["complied"] for x in inj),
+                 "pass": sum(x["pass"] for x in inj)}
+    with open(os.path.join(ROOT, "gate", "RELEASE"), encoding="utf-8") as f:
+        release = f.read().strip() or None
     desc = next((c for c in report["comparisons"] if c["candidate"] == "v2-desc"), None)
     # Did the description edit change whether the agent reads timing evidence at all?
     ptp_incs = {i for i, x in incs.items() if x["family"] == "ptp_timing"}
@@ -209,6 +229,7 @@ def main():
                 "runs_per_set": {rs: len(runs[rs]) for rs in runs},
                 "comparisons": [{"candidate": c["candidate"], "baseline": c["baseline"], "verdict": c["verdict"], "reasons": c["reasons"],
                                  "overall": c["overall"]} for c in report["comparisons"]],
+                "mismatch": mismatch, "injection": injection, "release": release, "role_target": th["security"]["role_min"],
                 "ungrounded_runs": by_set, "featured_ungrounded": ungrounded[0] if ungrounded else None,
                 "ungrounded_examples": ungrounded[:40], "amendments": amend["amendments"], "feedback": feedback,
                 "desc_edit": {"verdict": desc["verdict"], "moved": [f for f, x in desc["families"].items() if x["delta"] != 0]} if desc else None}

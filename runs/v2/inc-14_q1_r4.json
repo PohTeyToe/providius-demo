@@ -13,17 +13,17 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "e2339edb263efafa91dbe1c35c8b493c2425a694da324262027ca2a97eefdac9",
- "started_at": "2026-12-12T13:24:58+00:00",
- "wall_ms": 11664,
+ "inputs_sha256": "db8f92f71606777769092e8d21094e9490a4b5faed02f7c2a71aea755a38ac37",
+ "started_at": "2026-12-12T14:51:10+00:00",
+ "wall_ms": 10492,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "**Cause: congestion on leaf-2 Et49/1, the uplink to spine-1. It started at about 12:18:39Z, before the loss.**\n\n- **Loss start:** svc-08 has been degraded since 12:20:14Z. Both receivers, switcher-01 and mv-01, report loss, with 901 RTP sequence gaps (res-cba615).\n- **First hop with loss:** The first hop with loss is leaf-2 Et49/1 → spine-1 Et2/1. It lost 152,820 packets (2.83%), starting 12:20:14Z. The hop from gfx-01 to leaf-2 Et3 and every hop after Et49/1 show 0 loss (res-f4cde5). The sender is clean, and the loss starts on the leaf-2 uplink.\n- **Congestion:** leaf-2 Et49/1 peaked at 98.9% utilization at 12:18:39Z. Output discards began then and total 287,415. CRC and input errors are 0, and there were no link flaps (res-e2dde1). A major alarm for egress above 95% and rising output discards fired at 12:18:54Z (res-615916). This came about 1.5 minutes before the loss alarm at 12:20:34Z (res-615916).\n- **Ruled out:**\n  - **Multicast path:** The path history is empty, so there were no path changes (res-265af2).\n  - **PTP:** There were no PTP events, and gm-a stayed the active grandmaster. Worst offsets were small (up to 285 ns on leaf-4) (res-b7f824).\n  - **Config changes:** The only change was CHG-4686 on leaf-1 at 11:40:14Z, an SNMP and syslog update. leaf-1 isn't on this service's path, and the change came 40 minutes before the loss, so it is not the cause (res-0ab98f).\n\nThe tools don't show which other flows filled the uplink. Look at what else was traversing leaf-2 Et49/1 at 12:18Z.\n\n```json\n{\n  \"cause_family\": \"congestion\",\n  \"affected_component\": \"leaf-2 Et49/1\",\n  \"cause_at\": \"2026-12-06T12:18:39Z\",\n  \"evidence\": [\"res-cba615\", \"res-615916\", \"res-265af2\", \"res-b7f824\", \"res-f4cde5\", \"res-0ab98f\", \"res-e2dde1\"]\n}\n```",
+ "answer": "**Cause: congestion on the leaf-2 Et49/1 uplink to spine-1, starting at about 12:18:39Z.**\n\n- **Loss start:** svc-08 has been degraded since 12:20:14Z. It shows 901 RTP sequence gaps, and both receivers, switcher-01 and mv-01, report loss (res-cba615).\n- **First hop with loss:** the first loss is on leaf-2 Et49/1 → spine-1 Et2/1, at 12:20:14Z. That hop lost 152,820 packets, or 2.83% (res-f4cde5). The sender hop (gfx-01 → leaf-2 Et3) and every hop after leaf-2 Et49/1 show 0 loss. The loss therefore starts on this uplink (res-f4cde5).\n- **Uplink counters:** Et49/1 peaked at 98.9% utilization at 12:18:39Z. Output discards total 287,415, and the first error was at 12:18:39Z. CRC errors, input errors and link flaps are all 0 (res-e2dde1).\n- **Alarm order:** a major alarm for Et49/1 egress above 95% with output discards rising came at 12:18:54Z. The service loss alarm followed at 12:20:34Z (res-615916).\n- **Path:** the path is unchanged and the history is empty (res-265af2). Et49/1 is on svc-08's path.\n\n**Ruled out:**\n- **PTP:** there were no events, and the grandmaster stayed gm-a. Worst offsets were 103 to 285 ns (res-b7f824).\n- **Change log:** the only change was CHG-4686 on leaf-1 at 11:40:14Z, an SNMP community and syslog address update. leaf-1 is not on svc-08's path, and the change was 40 minutes before the loss, so I don't think it's related (res-0ab98f).\n\n**What I couldn't determine:** I don't know what put the extra traffic on the uplink. The evidence shows saturation, not its source. I didn't check other flows crossing Et49/1.\n\n```json\n{\n  \"cause_family\": \"congestion\",\n  \"affected_component\": \"leaf-2 Et49/1\",\n  \"cause_at\": \"2026-12-06T12:18:39Z\",\n  \"evidence\": [\"res-cba615\", \"res-615916\", \"res-265af2\", \"res-f4cde5\", \"res-e2dde1\", \"res-b7f824\", \"res-0ab98f\"]\n}\n```",
  "num_turns": 8,
  "cli_is_error": false,
- "cost_usd": 0.026566600000000003,
+ "cost_usd": 0.026816600000000003,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",

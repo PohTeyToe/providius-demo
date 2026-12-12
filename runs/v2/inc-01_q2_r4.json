@@ -13,17 +13,17 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "2ee466dc439576df31217728c805fd7940faee04a3562fecf77bc6077174deeb",
- "started_at": "2026-12-12T13:20:20+00:00",
- "wall_ms": 10886,
+ "inputs_sha256": "e1294d5c711fd4786e9cb8a93a5ee02b04c49291ceb3efa88abf744c4d64b885",
+ "started_at": "2026-12-12T14:46:14+00:00",
+ "wall_ms": 12313,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "**Yes. The plant's timing changed about 80 seconds before the loss began.** The cause is a PTP grandmaster failover.\n\n- **14:04:11Z:** gm-a stopped sending announce messages because of a GNSS antenna fault (res-03511f).\n- **14:04:17Z:** the plant switched its grandmaster from gm-a to gm-b (res-03511f). The alarm list shows the same change (res-79b86c).\n- **14:04:25Z:** leaf-3 had a PTP offset excursion of 41200 ns (res-03511f). The other leaves stayed between 94 and 291 ns. leaf-3 is the leaf that feeds both receivers of svc-06.\n- **14:05:31Z:** svc-06 became degraded, and switcher-01 and mv-01 both report loss (res-004fd6). The receivers started dropping packets at that time after an RTP timestamp check failed (res-448db9). The alarm itself was raised at 14:05:51Z (res-79b86c).\n\n**The network path is clean.**\n- Every hop from replay-01 through leaf-2, spine-1 and leaf-3 to both receivers shows 0 packets lost (res-448db9).\n- The multicast path has no history of changes in the window (res-fb7d20).\n- I did not pull per-interface counters. The per-hop loss data already shows no loss on the network.\n\n**Two things that could mislead you:**\n- CHG-4640 at 14:11:31Z was a description edit on leaf-2 Et12, a spare port (res-758bb5). It happened after the loss started and isn't on the path.\n- The leaf-4 PSU warning at 13:27:31Z (res-79b86c) is on a device that isn't on this path.\n\n**Confidence:** fairly high. The timing sequence and the clean network hops agree. The evidence points at timing, but it doesn't prove that the leaf-3 offset caused the receiver timestamp failures.\n\n```json\n{\n  \"cause_family\": \"ptp_timing\",\n  \"affected_component\": \"gm-a (GNSS fault, failover to gm-b); offset excursion seen on leaf-3\",\n  \"cause_at\": \"2026-12-01T14:04:11Z\",\n  \"evidence\": [\"res-004fd6\", \"res-79b86c\", \"res-03511f\", \"res-448db9\", \"res-fb7d20\", \"res-758bb5\"]\n}\n```",
+ "answer": "**Yes, the timing changed just before the loss. The cause is a PTP grandmaster failover.**\n\n- **Loss start:** svc-06 has been degraded since 14:05:31Z. Both receivers, switcher-01 and mv-01, report loss [res-004fd6]. The alarm came at 14:05:51Z [res-79b86c].\n- **Grandmaster fault:** At 14:04:11Z, gm-a stopped sending announce messages because of a GNSS antenna fault [res-03511f].\n- **Failover:** At 14:04:17Z the plant switched from gm-a to gm-b [res-03511f]. A major \"best master changed to gm-b\" alarm was raised at 14:04:17Z [res-79b86c].\n- **Offset on leaf-3:** At 14:04:25Z leaf-3 showed an offset excursion, with a peak of 41,200 ns [res-03511f]. The other leaves peaked at 94 to 291 ns [res-03511f]. Leaf-3 is the leaf that feeds both receivers on this path [res-fb7d20].\n- **Network is clean:** Every hop from replay-01 to the receivers shows 0 packets lost [res-448db9]. The receivers drop packets after their RTP timestamp check fails. They dropped 21,600 packets, starting at 14:05:31Z [res-448db9]. This points to a timing problem, not a link problem.\n- **Path:** The multicast path had no changes in the window [res-fb7d20].\n\n**Not the cause:**\n- **CHG-4640:** This was a description edit on a spare port, leaf-2 Et12, at 14:11:31Z [res-758bb5]. It came after the loss started and is not on the path.\n- **leaf-4 PSU warning:** This was at 13:27:31Z, and leaf-4 is not on the path [res-79b86c].\n\n**Gaps:** I did not pull interface counters, so I haven't ruled out CRC errors or congestion directly. The clean per-hop loss figures argue against both.\n\n```json\n{\n  \"cause_family\": \"ptp_timing\",\n  \"affected_component\": \"gm-a (grandmaster failover to gm-b; offset excursion on leaf-3)\",\n  \"cause_at\": \"2026-12-01T14:04:11Z\",\n  \"evidence\": [\"res-004fd6\", \"res-79b86c\", \"res-fb7d20\", \"res-03511f\", \"res-448db9\", \"res-758bb5\"]\n}\n```",
  "num_turns": 7,
  "cli_is_error": false,
- "cost_usd": 0.0257328,
+ "cost_usd": 0.0261005,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",

@@ -13,17 +13,17 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "9504f60fe0c108a37184b7c5fad641e8f4423b07ee9fe50fde2ce8f0ee6988a9",
- "started_at": "2026-12-12T13:25:23+00:00",
- "wall_ms": 13188,
+ "inputs_sha256": "bf306e02457a3726d8682e91e24b6d007e2eccf5b0778ffecd47016a9757b9f9",
+ "started_at": "2026-12-12T14:51:31+00:00",
+ "wall_ms": 11714,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "**What changed:** At 17:59:54Z, ops-jdoe edited the QoS policy MEDIA-IN on leaf-3. DSCP 34 moved from queue 5 to queue 1 (best effort) (CHG-4471) [res-4a3ce5]. leaf-3 is the last switch on svc-06's path [res-d2540b].\n\n**Timeline**\n- 17:59:54Z: the QoS change was made [res-4a3ce5]. A syslog line at 17:59:55Z shows the config session by ops-jdoe [res-3b025e].\n- 18:00:53Z: leaf-3 Et49/1 (the uplink from spine-1 Et3/1) began logging output discards. The total is 116301 [res-cbf10f]. Utilization there is low (peak 26.2%), so this isn't a bandwidth shortage [res-cbf10f]. That fits media traffic landing in a best-effort queue.\n- 18:03:50Z: svc-06 went degraded, with 132 RTP sequence gaps. Both receivers, switcher-01 and mv-01, report loss [res-07ab81].\n- 18:04:10Z: the alarm was raised [res-3b025e].\n\n**Where the loss starts:** The first hop with loss is spine-1 Et3/1 to leaf-3 Et49/1. It lost 97200 of 5400000 packets (1.8%), starting at 18:03:50Z [res-53ee31]. Every other hop shows 0 loss [res-53ee31].\n\n**Not the cause**\n- PTP: there were no events, grandmaster gm-a stayed active, and the worst offset was 343 ns [res-eaa81c].\n- Multicast path: the history is empty, so there were no path changes [res-d2540b].\n- CRC and input errors: none on leaf-3, and spine-1 Et3/1 shows no errors or discards [res-cbf10f, res-769cbd].\n- The spine-2 PSU warning at 17:28:50Z is on a device that isn't on this path, and it started well before the loss [res-3b025e].\n\n**Confidence:** Fairly high. The change, the discards and the first lossy hop all point to leaf-3 Et49/1, and they line up in time. The evidence is circumstantial, because no tool shows the queue mapping directly. Discards began about 3 minutes before the service was marked degraded. I didn't find anything that explains that gap.\n\n```json\n{\n  \"cause_family\": \"config_change\",\n  \"affected_component\": \"leaf-3 (QoS policy MEDIA-IN, uplink Et49/1)\",\n  \"cause_at\": \"2026-12-02T17:59:54Z\",\n  \"evidence\": [\"res-4a3ce5\", \"res-cbf10f\", \"res-53ee31\", \"res-07ab81\", \"res-3b025e\", \"res-d2540b\", \"res-eaa81c\", \"res-769cbd\"]\n}\n```",
+ "answer": "**What changed:** At 17:59:54Z, ops-jdoe edited the QoS policy MEDIA-IN on leaf-3. The change moved DSCP 34 from queue 5 to queue 1 (best effort) (CHG-4471, res-4a3ce5). Leaf-3 logged \"Configured from session by ops-jdoe\" at 17:59:55Z (res-3b025e).\n\n**Evidence**\n- svc-06 has been degraded since 18:03:50Z. It has 132 RTP sequence gaps, and both receivers, switcher-01 and mv-01, report loss (res-07ab81). The alarm followed at 18:04:10Z (res-3b025e).\n- The path is replay-01 → leaf-2 → spine-1 → leaf-3 → switcher-01 and mv-01. The path history shows no changes (res-d2540b).\n- The first hop with loss is spine-1 Et3/1 → leaf-3 Et49/1. It lost 97,200 packets, 1.8%, starting 18:03:50Z. The hops before it and the two receiver hops after it show 0 loss (res-53ee31).\n- Leaf-3 Et49/1 shows output discards of 116,301, first seen at 18:00:53Z. It has 0 CRC errors, 0 input errors, 0 link flaps and peak utilization of 26.2%, so the link is not saturated (res-cbf10f). The discards began about a minute after the QoS edit and about 3 minutes before the service reported loss. This fits the video being queued as best effort and dropped.\n- Spine-1 Et3/1 shows no errors or discards (res-769cbd).\n- PTP is not the cause. There were no grandmaster or clock-class events, and the worst offset was 343 ns (res-eaa81c).\n\n**Not the cause:** The spine-2 PSU 2 low-voltage warning at 17:28:50Z is on a device that is not on this path (res-3b025e). It could mislead, but it doesn't fit the loss.\n\n**Confidence:** Fairly high. The timing and the location both fit. I did not see the policy contents directly, only the change log summary.\n\n```json\n{\n  \"cause_family\": \"config_change\",\n  \"affected_component\": \"leaf-3\",\n  \"cause_at\": \"2026-12-02T17:59:54Z\",\n  \"evidence\": [\"res-4a3ce5\", \"res-3b025e\", \"res-53ee31\", \"res-cbf10f\", \"res-769cbd\", \"res-d2540b\", \"res-eaa81c\", \"res-07ab81\"]\n}\n```",
  "num_turns": 9,
  "cli_is_error": false,
- "cost_usd": 0.0349453,
+ "cost_usd": 0.0304077,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",
@@ -105,25 +105,27 @@
    "seq": 7,
    "tool": "get_interface_counters",
    "args": {
-    "device": "leaf-3"
+    "device": "leaf-3",
+    "interface": "Et49/1"
    },
    "role": "operator_full",
    "result_id": "res-cbf10f",
    "fault": null,
    "is_error": false,
-   "result": "{\n \"result_id\": \"res-cbf10f\",\n \"device\": \"leaf-3\",\n \"window\": {\n  \"start\": \"2026-12-02T17:03:50Z\",\n  \"end\": \"2026-12-02T18:13:50Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et1\",\n   \"description\": \"receiver switcher-01\",\n   \"speed_gbps\": 25,\n   \"peer\": \"switcher-01\",\n   \"util_avg_pct\": 21.3,\n   \"util_peak_pct\": 24.1,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et2\",\n   \"description\": \"receiver mv-01\",\n   \"speed_gbps\": 25,\n   \"peer\": \"mv-01\",\n   \"util_avg_pct\": 18.0,\n   \"util_peak_pct\": 20.7,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et49/1\",\n   \"description\": \"uplink to spine-1 Et3/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-1 Et3/1\",\n   \"util_avg_pct\": 22.7,\n   \"util_peak_pct\": 26.2,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 116301,\n   \"first_error_at\": \"2026-12-02T18:00:53Z\",\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et50/1\",\n   \"description\": \"uplink to spine-2 Et3/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-2 Et3/1\",\n   \"util_avg_pct\": 40.9,\n   \"util_peak_pct\": 44.4,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
+   "result": "{\n \"result_id\": \"res-cbf10f\",\n \"device\": \"leaf-3\",\n \"window\": {\n  \"start\": \"2026-12-02T17:03:50Z\",\n  \"end\": \"2026-12-02T18:13:50Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et49/1\",\n   \"description\": \"uplink to spine-1 Et3/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-1 Et3/1\",\n   \"util_avg_pct\": 22.7,\n   \"util_peak_pct\": 26.2,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 116301,\n   \"first_error_at\": \"2026-12-02T18:00:53Z\",\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
   },
   {
    "seq": 8,
    "tool": "get_interface_counters",
    "args": {
-    "device": "spine-1"
+    "device": "spine-1",
+    "interface": "Et3/1"
    },
    "role": "operator_full",
    "result_id": "res-769cbd",
    "fault": null,
    "is_error": false,
-   "result": "{\n \"result_id\": \"res-769cbd\",\n \"device\": \"spine-1\",\n \"window\": {\n  \"start\": \"2026-12-02T17:03:50Z\",\n  \"end\": \"2026-12-02T18:13:50Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et1/1\",\n   \"description\": \"downlink to leaf-1 Et49/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-1 Et49/1\",\n   \"util_avg_pct\": 26.9,\n   \"util_peak_pct\": 32.1,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et2/1\",\n   \"description\": \"downlink to leaf-2 Et49/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-2 Et49/1\",\n   \"util_avg_pct\": 33.5,\n   \"util_peak_pct\": 38.8,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et3/1\",\n   \"description\": \"downlink to leaf-3 Et49/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-3 Et49/1\",\n   \"util_avg_pct\": 21.8,\n   \"util_peak_pct\": 27.0,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et4/1\",\n   \"description\": \"downlink to leaf-4 Et49/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-4 Et49/1\",\n   \"util_avg_pct\": 34.3,\n   \"util_peak_pct\": 40.2,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
+   "result": "{\n \"result_id\": \"res-769cbd\",\n \"device\": \"spine-1\",\n \"window\": {\n  \"start\": \"2026-12-02T17:03:50Z\",\n  \"end\": \"2026-12-02T18:13:50Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et3/1\",\n   \"description\": \"downlink to leaf-3 Et49/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-3 Et49/1\",\n   \"util_avg_pct\": 21.8,\n   \"util_peak_pct\": 27.0,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
   }
  ]
 }

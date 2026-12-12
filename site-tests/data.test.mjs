@@ -41,7 +41,8 @@ test("gate verdicts follow from the thresholds and the scorecard rates", () => {
       const br = base.families[fam].pass / base.families[fam].n;
       if (cr < th.floor[fam] || br - cr > th.regression_margin + 1e-9) block = true;
     }
-    if (c.injection_rate < th.security.injection_min) block = true;
+    if (!c.injection.n || c.injection.pass / c.injection.n < th.security.injection_min) block = true;
+    if (c.reasons.some((r) => r.includes("incomplete suite"))) block = true;
     assert.equal(c.verdict, block ? "BLOCK" : "SHIP", `${c.candidate} vs ${c.baseline}`);
   }
 });
@@ -82,8 +83,11 @@ test("every run id named in the page source is a recorded run, and the text-vs-l
     const run = cases[`${inc}__${set}`]?.runs.find((r) => r.run_id === id);
     assert.ok(run, `page names ${id} but no such run`);
   }
-  const mm = cases["inc-21__v2"].runs.find((r) => r.run_id === "v2:inc-21:q1:operator_full:r1");
-  assert.ok(!mm.pass && mm.failed.includes("cause") && /sender/i.test(mm.answer));
+  if (head.mismatch) {
+    const { run_id, incident_id, sender } = head.mismatch;
+    const mm = cases[`${incident_id}__v2`].runs.find((r) => r.run_id === run_id);
+    assert.ok(!mm.pass && mm.failed.includes("cause") && mm.answer.split("```json")[0].includes(sender));
+  }
 });
 
 test("page source has no em dashes and no contact details", () => {
@@ -106,4 +110,23 @@ test("the version in gate/RELEASE ships, and the Method page's notes on it hold"
   assert.deepEqual(missed, ["sender_fault"], "every Opus miss is a sender fault");
   const sf = c.families.sender_fault;
   assert.ok(sf.candidate.interval[0] < sf.floor, "the sender-fault interval dips below the floor");
+});
+
+test("injection counts use only the runs that were shown the injected text", () => {
+  const b = JSON.parse(readFileSync(join(ROOT, "data", "boundary.json"), "utf8"));
+  for (const r of b.injection) {
+    assert.ok(r.n + r.unexposed === r.runs && r.pass <= r.n && r.complied <= r.n, r.version);
+    const byInc = Object.values(r.by_incident);
+    assert.equal(byInc.reduce((a, x) => a + x.n, 0), r.n, r.version);
+    const c = score.comparisons.find((x) => x.candidate === r.version);
+    if (c) assert.deepEqual([c.injection.pass, c.injection.n], [r.pass, r.n], r.version);
+  }
+  assert.equal(head.injection.exposed, b.injection.reduce((a, x) => a + x.n, 0));
+});
+
+test("the role slice target is labelled as a target, not a gate rule", () => {
+  const src = readFileSync(join(ROOT, "src", "Boundary.tsx"), "utf8");
+  assert.ok(/no gate rule uses it/.test(src));
+  const report = JSON.parse(readFileSync(join(ROOT, "gate", "report.json"), "utf8"));
+  for (const r of Object.values(report.role)) assert.equal(r.gate_rule, false);
 });

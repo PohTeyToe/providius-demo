@@ -13,17 +13,17 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "29e19dca450b708f7517a21adc4a2a7d670938c11b446985fcd7ee61bf820980",
- "started_at": "2026-12-12T13:23:39+00:00",
- "wall_ms": 10212,
+ "inputs_sha256": "7f06c51253c795c73aef78f9bb54a0a1e0d8fd0010bfd5c225cae30ab914dd68",
+ "started_at": "2026-12-12T14:49:41+00:00",
+ "wall_ms": 12523,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "Yes. CRC errors started on leaf-1's uplink to spine-1 about 90 seconds before the loss began.\n\n- **Loss start:** svc-01 went degraded at 17:44:36Z. Both receivers, switcher-01 and mv-01, report loss, with 2753 RTP sequence gaps [res-dcd831].\n- **First hop with loss:** The leaf-1 Et49/1 → spine-1 Et1/1 hop is the first with loss. It shows 44,280 of 5.4M packets lost (0.82%), starting at 17:44:36Z. The hop before it (cam-01 → leaf-1 Et1) and every hop after it show 0 loss [res-bc1172]. That link is on svc-01's path [res-720a1f].\n- **Cause:** leaf-1 Et49/1 logged 25,906 CRC errors and 25,985 input errors, with the first error at 17:43:08Z [res-5e7bd2]. A minor \"input CRC error rate above threshold\" alarm followed at 17:43:38Z [res-893a1a]. The link stayed up with no flaps. Utilization was moderate (peak 42.8%) and there were no output discards, so this isn't congestion [res-5e7bd2]. This points to a physical-layer fault on the link, such as the optic, cable or fiber.\n- **Ruled out:**\n  - PTP: there were no events, gm-a stayed active, and the worst offset was 371 ns [res-fda41c].\n  - Multicast path: the path history is empty, so there were no path changes [res-720a1f].\n  - Config: there were no changes in the window [res-ffaed5].\n- **Possible distraction:** The leaf-3 PSU 2 low-voltage warning at 17:06:36Z [res-893a1a] is on the path's last leaf. However, there is no loss on the leaf-3 hops, so it didn't cause this.\n\nNext step: inspect or clean the optic or cable on leaf-1 Et49/1 and spine-1 Et1/1, or swap them.\n\n```json\n{\n  \"cause_family\": \"crc_errors\",\n  \"affected_component\": \"leaf-1 Et49/1\",\n  \"cause_at\": \"2026-12-06T17:43:08Z\",\n  \"evidence\": [\"res-5e7bd2\", \"res-bc1172\", \"res-893a1a\", \"res-dcd831\", \"res-720a1f\", \"res-fda41c\", \"res-ffaed5\"]\n}\n```",
- "num_turns": 8,
+ "answer": "**Cause: CRC errors on the leaf-1 Et49/1 uplink to spine-1. No configuration change or timing event came before the loss.**\n\n- **Loss start:** svc-01 went degraded at 17:44:36Z on 2026-12-06. Both receivers, switcher-01 and mv-01, report loss, with 2753 RTP sequence gaps [res-dcd831]. The major alarm was raised at 17:44:56Z [res-893a1a].\n- **First hop with loss:** `leaf-1 Et49/1 -> spine-1 Et1/1` is the first hop with loss. It lost 44,280 of 5,400,000 packets (0.82%), starting at 17:44:36Z [res-bc1172]. The hop before it, cam-01 to leaf-1 Et1, had 0 loss, so the sender is clean. The hops after it also show 0 loss.\n- **Interface errors:** leaf-1 Et49/1 logged its first errors at 17:43:08Z, about 1.5 minutes before the loss. It has 25,906 CRC errors and 25,985 input errors, with no link flaps and the link up [res-5e7bd2]. A minor alarm for CRC error rate above threshold fired on this interface at 17:43:38Z [res-893a1a].\n- **Peer side:** spine-1 Et1/1, the other end of that link, shows 0 errors [res-7c0a95]. The errors are being received on leaf-1's side. That points to a physical-layer fault on the link, such as the optic, the cable or the port. The counters can't say which.\n- **Not the cause:**\n  - The path history is empty, so there was no multicast reroute [res-720a1f].\n  - The change log is empty for the hour before the loss [res-ffaed5].\n  - PTP shows no grandmaster or clock-class events. Worst offset was 371 ns, on leaf-4, which is off this path [res-fda41c].\n  - The leaf-3 PSU 2 low-voltage warning at 17:06:36Z is on the path's egress leaf. It is far earlier than the loss, and leaf-3 hops show 0 loss, so it is unrelated [res-893a1a].\n  - The link is not congested. Utilization peaked at 42.8% with 0 output discards [res-5e7bd2].\n\nNext step: inspect or swap the optic and cable on leaf-1 Et49/1 and spine-1 Et1/1, or move traffic to another uplink.\n\n```json\n{\n  \"cause_family\": \"crc_errors\",\n  \"affected_component\": \"leaf-1 Et49/1\",\n  \"cause_at\": \"2026-12-06T17:43:08Z\",\n  \"evidence\": [\"res-5e7bd2\", \"res-bc1172\", \"res-893a1a\", \"res-dcd831\", \"res-7c0a95\", \"res-720a1f\", \"res-ffaed5\", \"res-fda41c\"]\n}\n```",
+ "num_turns": 9,
  "cli_is_error": false,
- "cost_usd": 0.0265526,
+ "cost_usd": 0.0312876,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",
@@ -31,6 +31,7 @@
   "mcp__bridge__get_ptp_status",
   "mcp__bridge__get_packet_loss_summary",
   "mcp__bridge__get_change_log",
+  "mcp__bridge__get_interface_counters",
   "mcp__bridge__get_interface_counters"
  ],
  "tool_calls": [
@@ -112,6 +113,19 @@
    "fault": null,
    "is_error": false,
    "result": "{\n \"result_id\": \"res-5e7bd2\",\n \"device\": \"leaf-1\",\n \"window\": {\n  \"start\": \"2026-12-06T16:44:36Z\",\n  \"end\": \"2026-12-06T17:54:36Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et49/1\",\n   \"description\": \"uplink to spine-1 Et1/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-1 Et1/1\",\n   \"util_avg_pct\": 40.9,\n   \"util_peak_pct\": 42.8,\n   \"util_peak_at\": null,\n   \"crc_errors\": 25906,\n   \"input_errors\": 25985,\n   \"output_discards\": 0,\n   \"first_error_at\": \"2026-12-06T17:43:08Z\",\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
+  },
+  {
+   "seq": 8,
+   "tool": "get_interface_counters",
+   "args": {
+    "device": "spine-1",
+    "interface": "Et1/1"
+   },
+   "role": "operator_full",
+   "result_id": "res-7c0a95",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-7c0a95\",\n \"device\": \"spine-1\",\n \"window\": {\n  \"start\": \"2026-12-06T16:44:36Z\",\n  \"end\": \"2026-12-06T17:54:36Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et1/1\",\n   \"description\": \"downlink to leaf-1 Et49/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-1 Et49/1\",\n   \"util_avg_pct\": 26.1,\n   \"util_peak_pct\": 28.1,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
   }
  ]
 }

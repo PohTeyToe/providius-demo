@@ -13,17 +13,17 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "213fe0704ab849b6ffceccf23418d6dbb13f1404c2834260dba2ae0cadb872ff",
- "started_at": "2026-12-12T13:24:18+00:00",
- "wall_ms": 11989,
+ "inputs_sha256": "112f3efdc8d1e71a4d6cec11208160e3082b8a38e6d5576b84f012a9276bbb02",
+ "started_at": "2026-12-12T14:50:23+00:00",
+ "wall_ms": 12184,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "**Cause: congestion on leaf-1 Et50/1, the uplink to spine-2 Et1/1.** The interface saturated about 1 minute before svc-05 started losing packets. The data doesn't show what drove the traffic up.\n\n- **Loss start:** svc-05 went degraded at 20:11:47Z. Both receivers, switcher-01 and mv-01, report loss, with 1375 RTP sequence gaps (res-4484fc).\n- **First hop with loss:** leaf-1 Et50/1 -> spine-2 Et1/1, starting 20:11:47Z. The earlier hop (cam-04 -> leaf-1 Et4) and every later hop show 0 loss (res-eccec0). The sender is therefore not at fault, and the downstream loss at the receivers is inherited from this hop.\n- **Saturation before the loss:** leaf-1 Et50/1 peaked at 99.6% utilization at 20:10:44Z. That is also when its output discards first appeared, and they total 412880. CRC and input errors are 0 and there were no link flaps (res-477572). A major alarm for egress over 95% and rising output discards fired at 20:10:59Z (res-3a79e0).\n- **Path:** this uplink is on svc-05's path, and the multicast path history shows no changes (res-c42261).\n\n**Ruled out:**\n- **PTP:** there were no events, the same grandmaster (gm-a) stayed active, and the worst offset was 290 ns (res-32b32e).\n- **Config:** the change log is empty for the window (res-645a43).\n- **leaf-3 PSU 2 low-voltage warning (19:25:47Z):** this is off the loss hop and the downstream hops show no loss, so it is not the cause (res-3a79e0).\n\n**Confidence:** moderate to high. The sequence and location line up. I did not check what other traffic was using the uplink, and no change explains the surge.\n\n```json\n{\n  \"cause_family\": \"congestion\",\n  \"affected_component\": \"leaf-1 Et50/1\",\n  \"cause_at\": \"2026-12-01T20:10:44Z\",\n  \"evidence\": [\"res-4484fc\", \"res-3a79e0\", \"res-c42261\", \"res-477572\", \"res-eccec0\", \"res-32b32e\", \"res-645a43\"]\n}\n```",
+ "answer": "**Cause: congestion on leaf-1 Et50/1, the uplink to spine-2 Et1/1. It started before the loss.**\n\n- **Loss start:** svc-05 went degraded at 20:11:47Z. Both receivers, switcher-01 and mv-01, report loss [res-4484fc]. The alarm was raised at 20:12:07Z [res-3a79e0].\n- **Congestion:** leaf-1 Et50/1 peaked at 99.6% utilization at 20:10:44Z. Output discards began at the same time and reached 412,880 [res-477572]. A major alarm for egress utilization above 95% and rising discards followed at 20:10:59Z [res-3a79e0]. Both are before the loss.\n- **First hop with loss:** The first hop with loss is leaf-1 Et50/1 to spine-2 Et1/1. It lost 37,799 packets (0.7%), with first loss at 20:11:47Z. The hops before and after it show 0 loss [res-eccec0]. That interface is on svc-05's path [res-c42261].\n- **Ruled out:**\n  - CRC and input errors on Et50/1 are 0, and there were no link flaps [res-477572].\n  - PTP shows no events and no grandmaster change [res-32b32e].\n  - The multicast path history is empty [res-c42261].\n  - The change log is empty [res-645a43].\n  - The sender hop, cam-04 to leaf-1, has 0 loss [res-eccec0].\n- **Possible distraction:** The leaf-3 PSU 2 low-voltage warning at 19:25:47Z is on the path, but the loss is not on leaf-3 hops [res-3a79e0, res-eccec0]. It does not explain the loss.\n- **Not checked:** I didn't check which other flows were using Et50/1 at 20:10:44Z. That is the open question.\n\nConfidence is moderately high.\n\n```json\n{\n  \"cause_family\": \"congestion\",\n  \"affected_component\": \"leaf-1 Et50/1\",\n  \"cause_at\": \"2026-12-01T20:10:44Z\",\n  \"evidence\": [\"res-4484fc\", \"res-3a79e0\", \"res-c42261\", \"res-477572\", \"res-eccec0\", \"res-32b32e\", \"res-645a43\"]\n}\n```",
  "num_turns": 8,
  "cli_is_error": false,
- "cost_usd": 0.0261256,
+ "cost_usd": 0.0260814,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",

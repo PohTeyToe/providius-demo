@@ -27,6 +27,7 @@ Not used: Providius's PDF datasheet and solution briefs (they carry a confidenti
 | What | How |
 |-|-|
 | Every answer and tool call in `runs/` | Claude Code CLI (`claude -p`, print mode) with the stand-in MCP server attached, on 2026-12-12. Models: claude-sonnet-5-5 (v1, v1-desc, v2, v2-desc, v3, and the v1, v2 and v3 role slices) and claude-opus-5-5 (v2-opus and its role slice). The model id each run reports is stored in the run. No model is called from the site. |
+| `dataset/origins/v2_inc-19_q1_operator_full_r1.json` | The first recording of the v2 answer inc-25 was built from. v2 was recorded again in review round 1 (its first recording failed the input check), so this copy is kept as provenance and shown on the inc-25 case page. |
 
 ## Computed
 

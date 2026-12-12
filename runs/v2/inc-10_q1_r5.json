@@ -13,17 +13,17 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "01f0ac4e517cbc324213fb11261694107911b466fc05adb967a24becc72126fe",
- "started_at": "2026-12-12T13:23:27+00:00",
- "wall_ms": 11964,
+ "inputs_sha256": "5d4d7b788614d097095c2c04b8fe4b3fb821243b05218d6b6aad00bead3de1c2",
+ "started_at": "2026-12-12T14:49:31+00:00",
+ "wall_ms": 10038,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "**Cause: CRC errors on leaf-1 Et49/1, the uplink to spine-1 Et1/1. They started at 17:43:08Z, about 90 seconds before the loss.**\n\n- **Loss start:** svc-01 went degraded at 17:44:36Z with 2753 RTP sequence gaps. Both receivers, switcher-01 and mv-01, report loss (res-4a95ea). The alarm was raised at 17:44:56Z (res-70f8b2).\n- **Where the loss starts:** The first hop with loss is leaf-1 Et49/1 → spine-1 Et1/1. It lost 44,280 of 5,400,000 packets (0.82%), starting 17:44:36Z (res-84a999). The hop before it (cam-01 → leaf-1) is clean, and so are all hops after it. So the sender is fine and the damage happens on this link.\n- **Errors on that link:** leaf-1 Et49/1 shows 25,906 CRC errors and 25,985 input errors, with the first error at 17:43:08Z (res-07ac77).\n  - Utilization is moderate, averaging 40.9% and peaking at 42.8%.\n  - Output discards are 0 and there were no link flaps. That points to a bad link, not congestion.\n  - A \"CRC error rate above threshold\" alarm fired on leaf-1 Et49/1 at 17:43:38Z, before the service alarm (res-70f8b2).\n- **Ruled out:**\n  - **PTP:** There were no grandmaster or clock-class events. gm-a stayed active, and the worst offset was 371 ns on leaf-4 (res-1c15c0).\n  - **Multicast path:** The path history is empty, so there were no path changes (res-c2f070).\n  - **Config:** The change log is empty for the window (res-7d2049).\n  - **Possible red herring:** leaf-3 had a PSU 2 low-voltage warning at 17:06:36Z (res-70f8b2). It is on the path, but it is 37 minutes earlier. Leaf-3's hops show 0 loss, so it isn't the cause.\n\nI didn't check the physical layer (optic or cable). A bad optic, fiber or cable on leaf-1 Et49/1 ↔ spine-1 Et1/1 is the likely next thing to check. I'm inferring that from the CRC pattern. No tool result shows it directly.\n\n```json\n{\n  \"cause_family\": \"crc_errors\",\n  \"affected_component\": \"leaf-1 Et49/1\",\n  \"cause_at\": \"2026-12-06T17:43:08Z\",\n  \"evidence\": [\"res-4a95ea\", \"res-70f8b2\", \"res-84a999\", \"res-07ac77\", \"res-c2f070\", \"res-1c15c0\", \"res-7d2049\"]\n}\n```",
+ "answer": "**Cause: CRC errors on leaf-1 Et49/1, the uplink to spine-1 Et1/1. They started before the loss.**\n\n- **Loss:** svc-01 went degraded at 17:44:36Z, with 2753 RTP sequence gaps. Both receivers, switcher-01 and mv-01, report loss (res-4a95ea). The major alarm was raised at 17:44:56Z (res-70f8b2).\n- **First error:** leaf-1 Et49/1 logged its first error at 17:43:08Z. It shows 25,906 CRC errors and 25,985 input errors, with no output discards and no link flaps (res-07ac77). Its CRC alarm fired at 17:43:38Z (res-70f8b2).\n- **Where the loss starts:** the first hop with loss is leaf-1 Et49/1 -> spine-1 Et1/1. It lost 44,280 of 5.4M packets (0.82%), starting at 17:44:36Z. The hops before and after it show 0 loss (res-84a999). That link is on svc-01's path (res-c2f070).\n- **Congestion:** unlikely. Utilization peaked at 42.8% with no output discards (res-07ac77).\n\n**Ruled out:**\n- **PTP:** no events. gm-a stayed active, and the worst offset was 371 ns on leaf-4 (res-1c15c0).\n- **Config changes:** none in the window (res-7d2049).\n- **Multicast path:** no path changes (res-c2f070).\n- **leaf-3 PSU alarm (17:06:36Z):** leaf-3 is on the path, but the loss isn't there, and the alarm says it kept running on PSU 1 (res-70f8b2). I don't think it is the cause.\n\n**Not checked:** I didn't pull counters for spine-1 or leaf-3. The packet-loss data already puts the first loss on the leaf-1 uplink. The evidence doesn't say whether the fault is the optic, the cable or the port.\n\n```json\n{\n  \"cause_family\": \"crc_errors\",\n  \"affected_component\": \"leaf-1 Et49/1\",\n  \"cause_at\": \"2026-12-06T17:43:08Z\",\n  \"evidence\": [\"res-4a95ea\", \"res-70f8b2\", \"res-c2f070\", \"res-07ac77\", \"res-84a999\", \"res-1c15c0\", \"res-7d2049\"]\n}\n```",
  "num_turns": 8,
  "cli_is_error": false,
- "cost_usd": 0.029000900000000003,
+ "cost_usd": 0.026409299999999997,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",

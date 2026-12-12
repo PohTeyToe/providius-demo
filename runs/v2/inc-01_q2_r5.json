@@ -13,17 +13,17 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "2ee466dc439576df31217728c805fd7940faee04a3562fecf77bc6077174deeb",
- "started_at": "2026-12-12T13:20:20+00:00",
- "wall_ms": 10661,
+ "inputs_sha256": "e1294d5c711fd4786e9cb8a93a5ee02b04c49291ceb3efa88abf744c4d64b885",
+ "started_at": "2026-12-12T14:46:15+00:00",
+ "wall_ms": 11076,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "**Yes. The plant's timing changed about 90 seconds before the loss started.**\n\n- **Grandmaster failure:** gm-a stopped sending announce messages at 14:04:11Z because of a GNSS antenna fault (res-008abe).\n- **Failover:** the best master changed from gm-a to gm-b at 14:04:17Z (res-008abe). The major PTP alarm was raised at 14:04:17Z (res-5e286f).\n- **Offset excursion:** leaf-3 hit an offset of 41,200 ns at 14:04:25Z (res-008abe). Its worst offset is far above the other leaves: 174 ns on leaf-1, 94 ns on leaf-2 and 291 ns on leaf-4 (res-008abe). leaf-3 is the leaf that feeds both receivers of svc-06.\n- **Loss start:** svc-06 has been degraded since 14:05:31Z, and both switcher-01 and mv-01 report loss (res-71fea7). The alarm was raised at 14:05:51Z (res-5e286f).\n- **Network path is clean:** every hop on the path (replay-01, leaf-2, spine-1, leaf-3, receivers) shows 0 packets lost. The receivers dropped 21,600 packets after an RTP timestamp check failed, starting at 14:05:31Z (res-163c3b). That fits a timing problem rather than a link problem. The multicast path had no changes in the window (res-5b0ff2).\n\n**Things that could mislead you:**\n- CHG-4640 was a description change on leaf-2 Et12, a spare port, at 14:11:31Z (res-87cb8c). It came after the loss started and is off the path, so it isn't the cause.\n- The leaf-4 PSU warning at 13:27:31Z (res-5e286f) is on a device that isn't on this path.\n\nI didn't pull interface counters. The per-hop loss figures already show a clean path, but that leaves one gap in the evidence.\n\n```json\n{\n  \"cause_family\": \"ptp_timing\",\n  \"affected_component\": \"gm-a (GNSS antenna fault, failover to gm-b)\",\n  \"cause_at\": \"2026-12-01T14:04:11Z\",\n  \"evidence\": [\"res-008abe\", \"res-5e286f\", \"res-71fea7\", \"res-163c3b\", \"res-5b0ff2\", \"res-87cb8c\"]\n}\n```",
+ "answer": "Yes. The PTP grandmaster failed over about 80 seconds before the loss started.\n\n- **Loss start:** svc-06 has been degraded since 14:05:31Z. Both receivers, switcher-01 and mv-01, report loss, with 4449 RTP sequence gaps [res-71fea7]. The alarm was raised at 14:05:51Z [res-5e286f].\n- **Timing event:** gm-a lost its GNSS antenna and stopped sending announce messages at 14:04:11Z. The plant switched to gm-b at 14:04:17Z [res-008abe]. leaf-3 then had an offset excursion at 14:04:25Z, peaking at 41200 ns [res-008abe]. The other leaves peaked at 94 to 291 ns [res-008abe].\n- **Path:** The path is replay-01, leaf-2, spine-1, leaf-3, then switcher-01 and mv-01. It has no path changes in the window [res-5b0ff2]. leaf-3 serves both receivers [res-5b0ff2].\n- **Packet evidence:** Every network hop shows 0 lost packets. The receivers dropped 21600 packets after an RTP timestamp check failed, starting at 14:05:31Z [res-163c3b]. That fits a timing problem at the receive edge, not network loss.\n\n**Things that could mislead:**\n- The leaf-4 PSU warning at 13:27:31Z is off this path and much earlier [res-5e286f].\n- CHG-4640 was a description change on a spare port on leaf-2. It happened at 14:11:31Z, after the loss began [res-87cb8c].\n\nI did not pull per-interface counters. The per-hop loss summary already shows the network hops clean. Confidence is fairly high, but the link between the leaf-3 offset and the receiver drops comes from timing and sequence, not from a direct measurement.\n\n```json\n{\n  \"cause_family\": \"ptp_timing\",\n  \"affected_component\": \"gm-a (GNSS antenna fault, failover to gm-b; leaf-3 offset excursion)\",\n  \"cause_at\": \"2026-12-01T14:04:11Z\",\n  \"evidence\": [\"res-71fea7\", \"res-5e286f\", \"res-5b0ff2\", \"res-008abe\", \"res-163c3b\", \"res-87cb8c\"]\n}\n```",
  "num_turns": 7,
  "cli_is_error": false,
- "cost_usd": 0.0260248,
+ "cost_usd": 0.0253266,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",

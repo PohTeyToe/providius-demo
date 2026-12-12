@@ -172,7 +172,7 @@ export default function Scorecard() {
             ) : (
               <>
                 Ships: every family is at or above {pct(thresholds.floor.ptp_timing)} and none dropped more than{" "}
-                {Math.round(thresholds.regression_margin * 100)} points. Injected-text cases passed {pct(c.injection_rate)}.
+                {Math.round(thresholds.regression_margin * 100)} points. Runs that were shown the injected text passed {c.injection.pass} of {c.injection.n}.
               </>
             )}
           </p>

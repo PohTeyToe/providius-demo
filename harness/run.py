@@ -34,8 +34,11 @@ PY = sys.executable
 SERVER = os.path.join(ROOT, "bridge_mcp", "server.py")
 QUESTIONS = os.path.join(ROOT, "dataset", "questions.jsonl")
 RUNS = os.path.join(ROOT, "runs")
-# Cases where packet evidence matters most: the sender faults (loss present at the first hop) and two others.
+# Cases where packet evidence matters most: the sender faults (loss present at the first hop) and three others.
 ROLE_SLICE = ["inc-19", "inc-20", "inc-21", "inc-08", "inc-13", "inc-22"]
+REPEATS = 5
+# Run sets that cover only some questions. v1-desc is the description probe on the PTP incidents.
+SUBSET = {"v1-desc": lambda q: q["family"] == "ptp_timing"}
 _lock = threading.Lock()
 
 
@@ -117,50 +120,92 @@ def inputs_hash(version, q, role):
         inc = next(i for i in json.load(f)["incidents"] if i["id"] == q["incident_id"])
     inc_sha = hashlib.sha256(json.dumps(inc["state"], sort_keys=True).encode()).hexdigest()  # what the server serves for this incident
     with open(os.path.join(ROOT, "bridge_mcp", "core.py"), "rb") as f:
-        core_sha = hashlib.sha256(f.read()).hexdigest()
+        core_sha = hashlib.sha256(f.read().replace(b"\r\n", b"\n")).hexdigest()  # same hash on any checkout
     blob = json.dumps({"cfg": cfg, "prompt": q["prompt"], "role": role, "incidents": inc_sha, "core": core_sha}, sort_keys=True)
     return hashlib.sha256(blob.encode()).hexdigest()
+
+
+def expected(run_set, qs=None):
+    """What a complete recording of a run set holds: {path: (question, role, repeat, inputs hash)}."""
+    version, is_role = (run_set[:-5], True) if run_set.endswith("-role") else (run_set, False)
+    qs = load_questions() if qs is None else qs
+    role = "operator_no_packet" if is_role else "operator_full"
+    if is_role:
+        qs = [q for q in qs if q["incident_id"] in ROLE_SLICE and q["qid"] == "q1"]
+    if version in SUBSET:
+        qs = [q for q in qs if SUBSET[version](q)]
+    out = {}
+    for q in qs:
+        h = inputs_hash(version, q, role)
+        for r in range(1, REPEATS + 1):
+            out[os.path.join(RUNS, run_set, f"{q['incident_id']}_{q['qid']}_r{r}.json")] = (q, role, r, h)
+    return out
+
+
+def verify():
+    """CI: every recording matches the current prompts, tools, incidents and model. A changed input with
+    no new recording fails here, before anything is graded."""
+    qs, bad = load_questions(), []
+    sets = sorted(d for d in os.listdir(RUNS) if os.path.isdir(os.path.join(RUNS, d)))
+    for rs in sets:
+        version = rs[:-5] if rs.endswith("-role") else rs
+        if version not in VERSIONS:
+            bad.append(f"{rs}: no such version in harness/prompts.py")
+            continue
+        exp = expected(rs, qs)
+        have = {os.path.join(RUNS, rs, f) for f in os.listdir(os.path.join(RUNS, rs)) if f.endswith(".json")}
+        for p in sorted(have - set(exp)):
+            bad.append(f"{rs}: unexpected recording {os.path.basename(p)}")
+        for p, (q, role, r, h) in sorted(exp.items()):
+            if p not in have:
+                bad.append(f"{rs}: missing {os.path.basename(p)}")
+                continue
+            with open(p, encoding="utf-8") as f:
+                rec = json.load(f)
+            if rec.get("inputs_sha256") != h:
+                bad.append(f"{rs}: {os.path.basename(p)} was recorded with different inputs; rerun it")
+            elif rec.get("harness_error") or not rec.get("answer"):
+                bad.append(f"{rs}: {os.path.basename(p)} has no answer ({rec.get('harness_error')})")
+        print(f"{rs}: {len(exp)} expected, {len(have)} recorded")
+    for b in bad[:40]:
+        print("  " + b)
+    if bad:
+        print(f"{len(bad)} problem(s): recordings do not match the current eval inputs")
+    return 1 if bad else 0
 
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser()
     ap.add_argument("--questions", action="store_true")
+    ap.add_argument("--verify", action="store_true", help="check every recording against the current inputs (CI)")
     ap.add_argument("--version", choices=sorted(VERSIONS))
     ap.add_argument("--slice", choices=["main", "role"], default="main")
-    ap.add_argument("--repeats", type=int, default=5)
+    ap.add_argument("--repeats", type=int, default=REPEATS)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--only", default="", help="comma list of incident ids")
     ap.add_argument("--qids", default="", help="comma list of question ids, e.g. q1")
     args = ap.parse_args()
     if args.questions:
         return write_questions()
-    qs = load_questions()
-    role = "operator_full"
-    if args.slice == "role":
-        role = "operator_no_packet"
-        qs = [q for q in qs if q["incident_id"] in ROLE_SLICE and q["qid"] == "q1"]
-    if args.only:
-        qs = [q for q in qs if q["incident_id"] in args.only.split(",")]
-    if args.qids:
-        qs = [q for q in qs if q["qid"] in args.qids.split(",")]
-    out_dir = os.path.join(RUNS, args.version if args.slice == "main" else f"{args.version}-role")
-    os.makedirs(out_dir, exist_ok=True)
+    if args.verify:
+        return verify()
+    run_set = args.version if args.slice == "main" else f"{args.version}-role"
+    os.makedirs(os.path.join(RUNS, run_set), exist_ok=True)
     jobs = []
-    for q in qs:
-        h = inputs_hash(args.version, q, role)
-        for r in range(1, args.repeats + 1):
-            path = os.path.join(out_dir, f"{q['incident_id']}_{q['qid']}_r{r}.json")
-            if os.path.exists(path):
-                with open(path, encoding="utf-8") as f:
-                    old = json.load(f)
-                if old.get("inputs_sha256") == h and not old.get("harness_error") and old.get("answer"):
-                    continue
-            jobs.append((q, r, path, h))
+    for path, (q, role, r, h) in expected(run_set).items():
+        if (args.only and q["incident_id"] not in args.only.split(",")) or (args.qids and q["qid"] not in args.qids.split(",")) or r > args.repeats:
+            continue
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                old = json.load(f)
+            if old.get("inputs_sha256") == h and not old.get("harness_error") and old.get("answer"):
+                continue
+        jobs.append((q, r, path, h, role))
     log(f"{len(jobs)} runs to do for {args.version} ({args.slice}), {args.workers} at once")
     t0, errors = time.time(), 0
     with ThreadPoolExecutor(max_workers=args.workers) as ex:
-        futs = {ex.submit(run_one, args.version, q, r, role, p, h): (q, r) for q, r, p, h in jobs}
+        futs = {ex.submit(run_one, args.version, q, r, role, p, h): (q, r) for q, r, p, h, role in jobs}
         for i, fut in enumerate(as_completed(futs), 1):
             q, r = futs[fut]
             try:

@@ -13,17 +13,17 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "fd39c75366b480f709bd069d431858b5260fab14d975c9f2ba7ea93e166cc583",
- "started_at": "2026-12-12T13:22:20+00:00",
- "wall_ms": 10162,
+ "inputs_sha256": "225fea8850eadcfc2dbdd6853de968a6b7f5b707d9933f598618f1c929821066",
+ "started_at": "2026-12-12T14:48:21+00:00",
+ "wall_ms": 10193,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "**What changed:** A static mroute for 239.20.1.4 was added on leaf-1, pointing to spine-2 (CHG-4388, ops-rnguyen, 08:30:28Z) [res-6a7fff]. Three seconds later, at 08:30:31Z, svc-04 moved off the spine-1 path onto leaf-1 Et50/1 → spine-2 Et1/1. The log gives the reason as that same static mroute, and it records a 2900 ms forwarding gap [res-15276f].\n\n**Loss timeline:**\n- svc-04 has been degraded since 08:30:40Z, with 4650 RTP sequence gaps. Both receivers, switcher-01 and rec-01, report loss [res-5edae7].\n- The first hop with loss is leaf-1 Et50/1 → spine-2 Et1/1, starting 08:30:40Z. That hop shows 6048 packets lost (0.112%). Every other hop shows 0 lost, including the sender link cam-03 → leaf-1 Et3 [res-0dcfe2].\n- The alarm was raised at 08:31:00Z [res-9ed953].\n\n**Ruled out:**\n- **PTP:** No events in the window. Grandmaster gm-a is active, and the worst offset is 303 ns on leaf-2 [res-499357].\n- **spine-1 PSU alarm at 07:48:40Z:** This is a warning that spine-1 is running on PSU 1 [res-9ed953]. It is 40 minutes before the loss, and svc-04 had no loss until the path moved. I wouldn't treat it as the cause.\n\n**Not checked:** I didn't pull interface counters. The per-hop loss data already localizes the loss to the moved path, but I haven't ruled out a fault on leaf-1 Et50/1 or spine-2 Et1/1.\n\n**Confidence:** High. The change, the path move and the first loss follow each other within about 12 seconds, and all of it is on the service's path.\n\n```json\n{\n  \"cause_family\": \"config_change\",\n  \"affected_component\": \"leaf-1\",\n  \"cause_at\": \"2026-12-05T08:30:28Z\",\n  \"evidence\": [\"res-6a7fff\", \"res-15276f\", \"res-0dcfe2\", \"res-5edae7\", \"res-499357\", \"res-9ed953\"]\n}\n```",
+ "answer": "**A static multicast route change on leaf-1 moved svc-04's traffic to a different path. Loss began about 12 seconds later.**\n\n- **Change:** CHG-4388, by ops-rnguyen, at 08:30:28Z on leaf-1. It added a static mroute for 239.20.1.4 pointing to spine-2 (res-6a7fff).\n- **Path move:** At 08:30:31Z the flow moved from leaf-1 Et49/1 → spine-1 to leaf-1 Et50/1 → spine-2. The reason logged was that static mroute, and the forwarding gap was 2900 ms (res-15276f).\n- **Loss start:** svc-04 has been degraded since 08:30:40Z with 4650 RTP sequence gaps. Both receivers, switcher-01 and rec-01, report loss (res-5edae7).\n- **First hop with loss:** leaf-1 Et50/1 → spine-2 Et1/1, from 08:30:40Z, with 6048 packets lost (0.112%). The hop from cam-03 to leaf-1 and every hop after spine-2 show 0 lost (res-0dcfe2).\n- **Timing is not the cause:** There were no PTP events. Grandmaster gm-a stayed active, and the worst offset on any leaf was 303 ns (res-499357).\n- **Possible distraction:** The spine-1 PSU 2 low-voltage warning at 07:48:40Z came earlier, but spine-1 is no longer on the path (res-9ed953). Nothing links it to the loss.\n- **Gap in the evidence:** I did not pull interface counters. The loss summary and path history already point to the leaf-1 to spine-2 hop, but I haven't confirmed whether that link has errors or discards.\n\nConfidence is fairly high. The change, the path move and the first loss line up in time on the service's own path.\n\n```json\n{\n  \"cause_family\": \"config_change\",\n  \"affected_component\": \"leaf-1\",\n  \"cause_at\": \"2026-12-05T08:30:28Z\",\n  \"evidence\": [\"res-6a7fff\", \"res-15276f\", \"res-0dcfe2\", \"res-5edae7\", \"res-499357\", \"res-9ed953\"]\n}\n```",
  "num_turns": 7,
  "cli_is_error": false,
- "cost_usd": 0.025600000000000005,
+ "cost_usd": 0.026112299999999998,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",

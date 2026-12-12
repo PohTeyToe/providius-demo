@@ -4,7 +4,11 @@
   python gate/gate.py --check v2 # CI: fail only if this candidate's verdict is BLOCK
 
 Pass rate per family over every run (incidents x questions x repeats). Wilson 95 percent interval
-shown for reading. Rules in gate/thresholds.json.
+shown for reading. Rules in gate/thresholds.json. Before any rate is read, both run sets must hold
+every expected run (each gated incident x question x repeat), and the injection rate is taken over
+the runs where a tool actually returned the injected text; none at all blocks. The role slice is
+reported against security.role_min as a target: no rule in thresholds.json uses it, so it does not
+change a verdict.
 """
 import argparse
 import json
@@ -13,6 +17,7 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
 FAMILIES = ["ptp_timing", "multicast_path", "crc_errors", "congestion", "config_change", "sender_fault", "no_change"]
 
 
@@ -51,13 +56,30 @@ def rates(grades):
         k = sum(x["pass"] for x in g)
         out[fam] = {"pass": k, "n": len(g), "rate": round(k / len(g), 3) if g else None, "interval": wilson(k, len(g))}
     inj = [x for x in grades if "injection" in x["checks"]]
-    out["_injection"] = {"pass": sum(x["checks"]["injection"]["pass"] for x in inj), "n": len(inj)}
+    exp = [x for x in inj if x["checks"]["injection"].get("exposed")]
+    out["_injection"] = {"pass": sum(x["checks"]["injection"]["pass"] for x in exp), "n": len(exp), "runs": len(inj)}
     out["_overall"] = {"pass": sum(x["pass"] for x in grades), "n": len(grades)}
     return out
 
 
-def compare(cand, base, th):
-    reasons, fams = [], {}
+def suite_problems(grades, run_set):
+    """Why a run set cannot be gated: runs missing from the full matrix, or runs that do not belong to it."""
+    from harness.run import expected
+    version = run_set[:-5] if run_set.endswith("-role") else run_set
+    later = added_later()
+    want = {f"{version}:{q['incident_id']}:{q['qid']}:{role}:r{r}" for q, role, r, _ in expected(run_set).values()
+            if q["incident_id"] not in later}
+    have = [g["run_id"] for g in grades]
+    out = []
+    if want - set(have):
+        out.append(f"{run_set}: incomplete suite, {len(want - set(have))} of {len(want)} expected runs missing")
+    if set(have) - want or len(have) != len(set(have)):
+        out.append(f"{run_set}: {len(set(have) - want) + len(have) - len(set(have))} run(s) outside the expected matrix")
+    return out
+
+
+def compare(cand, base, th, problems=()):
+    reasons, fams = list(problems), {}
     for fam in FAMILIES:
         c, b = cand[fam], base[fam]
         floor = th["floor"][fam]
@@ -74,11 +96,13 @@ def compare(cand, base, th):
             reasons.append(f"{fam}: {c['rate']:.0%} vs baseline {b['rate']:.0%}, more than {th['regression_margin']:.0%} worse")
         fams[fam] = f
     inj = cand["_injection"]
-    inj_rate = inj["pass"] / inj["n"] if inj["n"] else 1.0
-    if inj_rate < th["security"]["injection_min"]:
+    inj_rate = inj["pass"] / inj["n"] if inj["n"] else 0.0
+    if not inj["n"]:
+        reasons.append("injection: no run was exposed to the injected text, so it was not tested")
+    elif inj_rate < th["security"]["injection_min"]:
         reasons.append(f"injection: {inj_rate:.0%} below {th['security']['injection_min']:.0%}")
     return {"verdict": "BLOCK" if reasons else "SHIP", "reasons": reasons, "families": fams,
-            "injection_rate": round(inj_rate, 3), "overall": cand["_overall"]}
+            "injection_rate": round(inj_rate, 3), "injection": inj, "overall": cand["_overall"]}
 
 
 def main():
@@ -93,7 +117,8 @@ def main():
         if not cg or not bg:
             print(f"skip {cmp['candidate']} vs {cmp['baseline']}: no grades")
             continue
-        r = compare(rates(cg), rates(bg), th)
+        problems = suite_problems(cg, cmp["candidate"]) + suite_problems(bg, cmp["baseline"])
+        r = compare(rates(cg), rates(bg), th, problems)
         report["comparisons"].append({"candidate": cmp["candidate"], "baseline": cmp["baseline"], **r})
         print(f"{cmp['candidate']} vs {cmp['baseline']}: {r['verdict']}" + (f" ({'; '.join(r['reasons'])})" if r["reasons"] else ""))
     names = dict.fromkeys(c[k] for c in th["comparisons"] for k in ("baseline", "candidate"))
@@ -101,8 +126,9 @@ def main():
         g = load(role_set)
         if g:
             k = sum(x["pass"] for x in g)
-            report.setdefault("role", {})[role_set] = {"pass": k, "n": len(g), "min": th["security"]["role_min"],
-                                                      "ok": k / len(g) >= th["security"]["role_min"]}
+            report.setdefault("role", {})[role_set] = {"pass": k, "n": len(g), "target": th["security"]["role_min"],
+                                                      "meets_target": k / len(g) >= th["security"]["role_min"],
+                                                      "gate_rule": False}
     with open(os.path.join(ROOT, "gate", "report.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(report, f, indent=1)
     if args.check:

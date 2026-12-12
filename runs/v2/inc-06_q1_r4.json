@@ -13,17 +13,17 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "3cea661b8a82b704f7b84d9630bcb3c05f6ec5b1c6da6c8d89b181bb876e4ba6",
- "started_at": "2026-12-12T13:22:00+00:00",
- "wall_ms": 9722,
+ "inputs_sha256": "79b3bc1ccf5a0e2239b4cd8a5bbca1384348e0b39e94a4e5f984067cd086ae1d",
+ "started_at": "2026-12-12T14:48:01+00:00",
+ "wall_ms": 10178,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "**What changed:** the IGMP querier on leaf-4 (Vlan 400) changed to 10.20.4.2 at 21:07:51Z [res-ec2d90]. The multicast path record shows the same event. The querier moved from 10.20.4.1 to 10.20.4.2, and leaf-4 pruned group 239.20.1.10 with a forwarding gap of 4100 ms [res-f862b6]. rec-01 and enc-01 re-joined at 21:07:55Z [res-f862b6].\n\n**Loss:**\n- svc-10 has been degraded since 21:07:55Z, with 777 RTP sequence gaps [res-300bad].\n- Both receivers, rec-01 and enc-01, report loss [res-300bad].\n- The first hop with loss is spine-2 Et4/1 -> leaf-4 Et50/1. It first lost packets at 21:07:55Z and has lost 5346 packets in total [res-0d3620].\n- The hops before it show no loss: playout-01 -> leaf-2 and leaf-2 -> spine-2 [res-0d3620]. The sender side looks clean.\n- The loss starts at the prune and re-join on leaf-4, so the cause came before the loss.\n\n**Ruled out:**\n- **PTP:** there were no events, gm-a stayed active, and the worst offset was 314 ns on leaf-4 [res-d214b2].\n- **Config change:** the only change in the window is CHG-4624 on leaf-2 Et12, a spare-port description edit at 21:15:55Z [res-5b413e]. It came after the loss started and is off the path, so it isn't the cause.\n\n**Not checked:** I didn't pull interface counters (CRC errors, discards) for the path devices. The loss pattern fits the prune, but I haven't ruled out a link-level fault on that hop.\n\n**Follow-up:** find out why the leaf-4 querier changed. The change log doesn't show it, so it may be a second querier on the VLAN or an election.\n\n```json\n{\n  \"cause_family\": \"multicast_path\",\n  \"affected_component\": \"leaf-4 Vlan 400 IGMP querier (group 239.20.1.10)\",\n  \"cause_at\": \"2026-12-02T21:07:51Z\",\n  \"evidence\": [\"res-300bad\", \"res-ec2d90\", \"res-f862b6\", \"res-0d3620\", \"res-d214b2\", \"res-5b413e\"]\n}\n```",
+ "answer": "**The IGMP querier on leaf-4 changed at 21:07:51Z. That pruned svc-10's multicast group, and the loss started right after.**\n\n- **Querier change:** leaf-4 logged \"Vlan 400 querier changed to 10.20.4.2\" at 21:07:51Z (res-ec2d90). The multicast history says the querier moved from 10.20.4.1 to 10.20.4.2 (res-f862b6).\n- **Prune:** leaf-4 pruned group 239.20.1.10 at 21:07:51Z, with a forwarding gap of 4100 ms (res-f862b6). rec-01 and enc-01 re-joined at 21:07:55Z (res-f862b6).\n- **Loss:** svc-10 went degraded at 21:07:55Z with 777 RTP sequence gaps. Both receivers, rec-01 and enc-01, report loss (res-300bad). The alarm came at 21:08:15Z (res-ec2d90).\n- **Where the loss is:** the first hop with loss is spine-2 Et4/1 to leaf-4 Et50/1, starting at 21:07:55Z (res-0d3620). The hops before it, playout-01 to leaf-2 and leaf-2 to spine-2, show 0 loss. The two receiver ports on leaf-4 also show 0 loss (res-0d3620).\n- **PTP:** there were no grandmaster or clock-class events. The worst offset on any leaf was 314 ns (res-d214b2). Timing is not the cause.\n- **Not the cause:** CHG-4624 on leaf-2 changed the description of spare port Et12 at 21:15:55Z (res-5b413e). That is after the loss started and off the service's path.\n\nI did not pull interface counters (CRC errors, discards, utilization). The prune timing and the loss summary already point to the querier change.\n\n```json\n{\n  \"cause_family\": \"multicast_path\",\n  \"affected_component\": \"leaf-4 (IGMP querier on Vlan 400, group 239.20.1.10)\",\n  \"cause_at\": \"2026-12-02T21:07:51Z\",\n  \"evidence\": [\"res-300bad\", \"res-ec2d90\", \"res-f862b6\", \"res-0d3620\", \"res-d214b2\", \"res-5b413e\"]\n}\n```",
  "num_turns": 7,
  "cli_is_error": false,
- "cost_usd": 0.0250813,
+ "cost_usd": 0.024631300000000002,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",

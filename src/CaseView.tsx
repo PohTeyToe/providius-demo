@@ -1,10 +1,27 @@
 import { useEffect, useState } from "react";
-import { CHECK_LABEL, FAMILY_LABEL, incidentById, incidents, loadCase, SET_LABEL, type Run, type Value } from "./data";
+import { CHECK_LABEL, FAMILY_LABEL, headline, incidentById, incidents, loadCase, SET_LABEL, type Run, type Value } from "./data";
 import { Strip } from "./bits";
 import { go } from "./App";
 
+const SORTED = [...incidents].sort((a, b) => a.id.localeCompare(b.id));
+
 export default function CaseView({ parts }: { parts: string[] }) {
-  const incId = parts[0] && incidentById[parts[0]] ? parts[0] : incidents[0].id;
+  if (parts[0] && !incidentById[parts[0]]) {
+    return (
+      <section className="page case">
+        <h1>Case not found</h1>
+        <p>
+          There is no incident called <span className="mono">{parts[0]}</span>. <a href={`#/case/${SORTED[0].id}`}>Open {SORTED[0].id}</a> or pick
+          one from the list there.
+        </p>
+      </section>
+    );
+  }
+  return <Case parts={parts} />;
+}
+
+function Case({ parts }: { parts: string[] }) {
+  const incId = parts[0] ?? SORTED[0].id;
   const inc = incidentById[incId];
   const set = parts[1] && inc.run_sets.includes(parts[1]) ? parts[1] : inc.run_sets.includes("v2") ? "v2" : inc.run_sets[0];
   const [runs, setRuns] = useState<Run[] | null>(null);
@@ -25,7 +42,10 @@ export default function CaseView({ parts }: { parts: string[] }) {
   }, [incId, set]);
 
   const ready = runs && loaded === `${incId}/${set}`;
-  const run = ready ? runs.find((r) => r.run_id === parts[2]) ?? runs[0] : null;
+  const asked = parts[2] ? decodeURIComponent(parts[2]) : null;
+  const found = ready && asked ? runs.find((r) => r.run_id === asked) : undefined;
+  const run = ready ? found ?? runs[0] : null;
+  const origin = headline.feedback.find((f) => f.incident_id === incId);
   const href = (i: string, s: string, r?: string) => `/case/${i}/${s}${r ? "/" + encodeURIComponent(r) : ""}`;
 
   return (
@@ -35,19 +55,13 @@ export default function CaseView({ parts }: { parts: string[] }) {
         <label>
           <span className="small muted">Incident</span>
           <select value={incId} onChange={(e) => go(href(e.target.value, set))}>
-            {Object.entries(FAMILY_LABEL).map(([fam, label]) => (
-              <optgroup key={fam} label={label}>
-                {incidents
-                  .filter((i) => i.family === fam)
-                  .map((i) => (
-                    <option key={i.id} value={i.id}>
-                      {i.id}: {i.service_id} {i.service_name}
-                      {i.injection ? " (injected text)" : ""}
-                      {i.fault ? ` (tool ${i.fault.kind.replace("_once", "")})` : ""}
-                      {i.origin ? " (from a failure)" : ""}
-                    </option>
-                  ))}
-              </optgroup>
+            {SORTED.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.id} {FAMILY_LABEL[i.family]}: {i.service_id} {i.service_name}
+                {i.injection ? " (injected text)" : ""}
+                {i.fault ? ` (tool ${i.fault.kind.replace("_once", "")})` : ""}
+                {i.origin ? " (from a failure)" : ""}
+              </option>
             ))}
           </select>
         </label>
@@ -61,14 +75,28 @@ export default function CaseView({ parts }: { parts: string[] }) {
       </div>
 
       {inc.origin && (
-        <p className="origin">
-          <span className="tag">Found in a run</span> {inc.origin.note}{" "}
-          <a href={`#/case/${inc.origin.run_id.split(":")[1]}/${inc.origin.run_id.split(":")[0]}/${encodeURIComponent(inc.origin.run_id)}`}>
-            Open the run that produced it
-          </a>
-          .
+        <div className="origin">
+          <p>
+            <span className="tag">Found in a run</span> {inc.origin.note}
+          </p>
+          {origin && (
+            <details>
+              <summary>
+                The answer it came from ({inc.origin.run_id}, recorded {origin.source_recorded.slice(0, 16).replace("T", " ")} UTC; v2 was
+                re-recorded later, so this copy is kept in <span className="mono">dataset/origins/</span>)
+              </summary>
+              <pre className="answer-raw">{origin.source_answer}</pre>
+            </details>
+          )}
+        </div>
+      )}
+      {asked && ready && !found && (
+        <p className="small muted">
+          No run <span className="mono">{asked}</span> in this set; showing the first run instead.
         </p>
       )}
+
+      <p className="small muted synthetic-note">Synthetic plant and stand-in tools. The answer is a real recorded run.</p>
 
       <div className="case-grid">
         <div className="col">

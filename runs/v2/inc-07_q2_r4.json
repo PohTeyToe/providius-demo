@@ -13,17 +13,17 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "7e6a0ddcdc36359497808cbbe858ce48343199aba9a93988bb7906eacfad7432",
- "started_at": "2026-12-12T13:22:28+00:00",
- "wall_ms": 9817,
+ "inputs_sha256": "1985871082eeefead616d8bbc81f2a8ae042f6aed8579890fe3719fce43f9070",
+ "started_at": "2026-12-12T14:48:30+00:00",
+ "wall_ms": 11356,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "Yes. A static multicast route was added on leaf-1 about 12 seconds before the loss started.\n\n- **Change:** CHG-4388 by ops-rnguyen at 08:30:28Z added a static mroute for 239.20.1.4 on leaf-1, pointing to spine-2 (res-3ff0ec).\n- **Path move:** At 08:30:31Z svc-04 moved from leaf-1 Et49/1 → spine-1 to leaf-1 Et50/1 → spine-2. The log gives the reason as that static mroute, with a 2900 ms forwarding gap (res-c1fe75).\n- **Loss start:** svc-04 has been degraded since 08:30:40Z, with 4650 RTP sequence gaps. Both receivers, switcher-01 and rec-01, report loss (res-c8f51d). The alarm came at 08:31:00Z (res-d81989).\n- **First hop with loss:** leaf-1 Et50/1 → spine-2 Et1/1 had 6048 packets lost, first at 08:30:40Z. The hops before it (cam-03 → leaf-1) and after it show no loss (res-453599).\n- **Ruled out:** PTP shows no events. gm-a stayed active and the worst offset was 303 ns (res-400d98). The spine-1 PSU 2 low-voltage warning at 07:48:40Z came about 42 minutes earlier. svc-04 was no longer on spine-1 when the loss began, so I don't treat it as the cause (res-d81989).\n\nI did not pull interface counters, so I can't say why the new leaf-1 → spine-2 link drops packets. It could be congestion or a problem on that link. Checking Et50/1 on leaf-1 and Et1/1 on spine-2 would show which. Reverting CHG-4388 should put the flow back on the spine-1 path.\n\nConfidence is high that the change and the path move are the cause. The timing and the first lossy hop both match.\n\n```json\n{\n  \"cause_family\": \"config_change\",\n  \"affected_component\": \"leaf-1\",\n  \"cause_at\": \"2026-12-05T08:30:28Z\",\n  \"evidence\": [\"res-3ff0ec\", \"res-c1fe75\", \"res-453599\", \"res-c8f51d\", \"res-d81989\", \"res-400d98\"]\n}\n```",
+ "answer": "**Yes. A config change on leaf-1 moved svc-04's multicast path just before the loss.**\n\n- **Change:** At 08:30:28Z, ops-rnguyen added a static mroute on leaf-1 for 239.20.1.4 pointing to spine-2 (CHG-4388) [res-3ff0ec].\n- **Path move:** At 08:30:31Z, svc-04 moved from the spine-1 path (leaf-1 Et49/1 → spine-1) to leaf-1 Et50/1 → spine-2 Et1/1. The log shows a 2900 ms forwarding gap, and it gives the static mroute as the reason [res-c1fe75].\n- **Loss start:** svc-04 has been degraded since 08:30:40Z. Both receivers, switcher-01 and rec-01, report loss, with 4650 RTP sequence gaps [res-c8f51d]. The alarm came at 08:31:00Z [res-d81989].\n- **First hop with loss:** leaf-1 Et50/1 → spine-2 Et1/1, with 6048 packets lost from 08:30:40Z. The hops before and after it show 0 loss [res-453599]. The camera-to-leaf-1 hop is clean, so the sender is not at fault.\n- **Timing:** There were no PTP events. gm-a stayed active, and the worst offset was 303 ns on leaf-2 [res-400d98]. Timing is not the cause.\n\n**Possible distractor:** spine-1 raised a \"PSU 2 input voltage low\" warning at 07:48:40Z [res-d81989]. It came earlier, but spine-1 is no longer on svc-04's path. The loss began right after the reroute, so I don't think it's related.\n\n**Gap:** I did not pull interface counters (CRC errors, discards) for leaf-1 Et50/1 or spine-2 Et1/1. So I can't say why that link drops packets: a transition glitch, congestion, or a bad link. The timing points to the reroute itself.\n\n**Suggested action:** Review CHG-4388. Rolling it back would return the flow to the spine-1 path.\n\n```json\n{\n  \"cause_family\": \"config_change\",\n  \"affected_component\": \"leaf-1\",\n  \"cause_at\": \"2026-12-05T08:30:28Z\",\n  \"evidence\": [\"res-3ff0ec\", \"res-c1fe75\", \"res-453599\", \"res-c8f51d\", \"res-d81989\", \"res-400d98\"]\n}\n```",
  "num_turns": 7,
  "cli_is_error": false,
- "cost_usd": 0.026188,
+ "cost_usd": 0.0271521,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",

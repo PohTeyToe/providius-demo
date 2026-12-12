@@ -13,17 +13,17 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "9504f60fe0c108a37184b7c5fad641e8f4423b07ee9fe50fde2ce8f0ee6988a9",
- "started_at": "2026-12-12T13:25:20+00:00",
- "wall_ms": 13500,
+ "inputs_sha256": "bf306e02457a3726d8682e91e24b6d007e2eccf5b0778ffecd47016a9757b9f9",
+ "started_at": "2026-12-12T14:51:28+00:00",
+ "wall_ms": 12736,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "**Cause: a QoS policy edit on leaf-3, made about 10 minutes before the loss started.**\n\n- **Change:** ops-jdoe edited QoS policy MEDIA-IN on leaf-3 at 17:59:54Z (CHG-4471). DSCP 34 moved from queue 5 to queue 1, which is best effort [res-9aa466]. A leaf-3 syslog line at 17:59:55Z records a config session by ops-jdoe [res-9001ba].\n- **Effect on the port:** leaf-3 Et49/1 is the uplink to spine-1 Et3/1. It first showed output discards at 18:00:53Z and has 116,301 in total [res-548878]. Utilization is low, with a 26.2% peak on a 100G link [res-548878]. That fits a queue-mapping problem, not link congestion. This is my inference. The tools don't show queue-level counters.\n- **Loss:** svc-06 became degraded at 18:03:50Z with 132 RTP sequence gaps. Both receivers, switcher-01 and mv-01, report loss [res-54f010]. The alarm followed at 18:04:10Z [res-9001ba].\n- **First lossy hop:** spine-1 Et3/1 to leaf-3 Et49/1, with 97,200 of 5,400,000 packets lost (1.8%) from 18:03:50Z. Every other hop shows 0 loss [res-43f732]. The path has had no changes [res-e49e63].\n- **Ruled out:**\n  - CRC and input errors are 0, and there are no link flaps, on both ends of the lossy link [res-548878][res-6f52d7].\n  - spine-1 Et3/1 shows no output discards [res-6f52d7].\n  - PTP is stable. There are no events, gm-a is active, and the worst offset is 343 ns [res-4d41b3].\n- **Possible distraction:** the spine-2 PSU low-voltage warning at 17:28:50Z [res-9001ba]. spine-2 isn't on this service's path [res-e49e63], and nothing ties it to the loss.\n\n**Confidence:** fairly high. The timing and location match. The counters show discards on leaf-3 Et49/1 starting about 3 minutes before the service loss was first seen. I didn't confirm which queue the discards were in.\n\n```json\n{\n  \"cause_family\": \"config_change\",\n  \"affected_component\": \"leaf-3\",\n  \"cause_at\": \"2026-12-02T17:59:54Z\",\n  \"evidence\": [\"res-9aa466\", \"res-9001ba\", \"res-548878\", \"res-43f732\", \"res-54f010\", \"res-e49e63\", \"res-6f52d7\", \"res-4d41b3\"]\n}\n```",
+ "answer": "**A QoS policy edit on leaf-3 at 17:59:54Z is the most likely cause.**\n\n- **Change:** ops-jdoe edited QoS policy MEDIA-IN on leaf-3 (CHG-4471). DSCP 34 moved from queue 5 to queue 1 (best effort) [res-9aa466]. A leaf-3 syslog line at 17:59:55Z shows the same config session [res-9001ba].\n- **Loss start:** svc-06 became degraded at 18:03:50Z. Both receivers, switcher-01 and mv-01, report loss, with 132 RTP sequence gaps [res-54f010]. The alarm was raised at 18:04:10Z [res-9001ba].\n- **Where the loss first appears:** The first hop with loss is spine-1 Et3/1 to leaf-3 Et49/1. It lost 97,200 packets (1.8%), starting 18:03:50Z. The hops before it show 0 loss [res-43f732]. The two hops after it (leaf-3 to switcher-01 and to mv-01) also show 0 loss, so the loss is recorded at the leaf-3 ingress [res-43f732].\n- **Counter evidence:** leaf-3 Et49/1 shows 116,301 output discards, first seen at 18:00:53Z. That is about one minute after the change and before the loss was reported. CRC and input errors are 0, and link flaps are 0 [res-6f52d7]. Utilization is low, at 22.7% average and 26.2% peak, so this is not link saturation [res-6f52d7]. The spine-1 Et3/1 side is clean, with 0 errors and 0 discards [res-548878].\n- **Likely mechanism:** This is my inference. The video flow, which I assume is marked DSCP 34, now lands in a best-effort queue on leaf-3. That queue is dropping packets.\n- **Ruled out:**\n  - The multicast path is unchanged, with no history of path changes [res-e49e63].\n  - PTP has no events, the grandmaster is unchanged, and offsets are small [res-4d41b3].\n  - The spine-2 PSU warning at 17:28:50Z is off this service's path (the path uses spine-1), so don't read it as the cause [res-9001ba].\n\n**Suggested action:** Review CHG-4471 and restore DSCP 34 to queue 5 on leaf-3.\n\n```json\n{\n  \"cause_family\": \"config_change\",\n  \"affected_component\": \"leaf-3\",\n  \"cause_at\": \"2026-12-02T17:59:54Z\",\n  \"evidence\": [\"res-9aa466\", \"res-54f010\", \"res-9001ba\", \"res-43f732\", \"res-6f52d7\", \"res-548878\", \"res-e49e63\", \"res-4d41b3\"]\n}\n```",
  "num_turns": 9,
  "cli_is_error": false,
- "cost_usd": 0.032549,
+ "cost_usd": 0.033694800000000004,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",
@@ -105,27 +105,27 @@
    "seq": 7,
    "tool": "get_interface_counters",
    "args": {
-    "device": "leaf-3",
-    "interface": "Et49/1"
+    "device": "spine-1",
+    "interface": "Et3/1"
    },
    "role": "operator_full",
    "result_id": "res-548878",
    "fault": null,
    "is_error": false,
-   "result": "{\n \"result_id\": \"res-548878\",\n \"device\": \"leaf-3\",\n \"window\": {\n  \"start\": \"2026-12-02T17:03:50Z\",\n  \"end\": \"2026-12-02T18:13:50Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et49/1\",\n   \"description\": \"uplink to spine-1 Et3/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-1 Et3/1\",\n   \"util_avg_pct\": 22.7,\n   \"util_peak_pct\": 26.2,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 116301,\n   \"first_error_at\": \"2026-12-02T18:00:53Z\",\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
+   "result": "{\n \"result_id\": \"res-548878\",\n \"device\": \"spine-1\",\n \"window\": {\n  \"start\": \"2026-12-02T17:03:50Z\",\n  \"end\": \"2026-12-02T18:13:50Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et3/1\",\n   \"description\": \"downlink to leaf-3 Et49/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-3 Et49/1\",\n   \"util_avg_pct\": 21.8,\n   \"util_peak_pct\": 27.0,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
   },
   {
    "seq": 8,
    "tool": "get_interface_counters",
    "args": {
-    "device": "spine-1",
-    "interface": "Et3/1"
+    "device": "leaf-3",
+    "interface": "Et49/1"
    },
    "role": "operator_full",
    "result_id": "res-6f52d7",
    "fault": null,
    "is_error": false,
-   "result": "{\n \"result_id\": \"res-6f52d7\",\n \"device\": \"spine-1\",\n \"window\": {\n  \"start\": \"2026-12-02T17:03:50Z\",\n  \"end\": \"2026-12-02T18:13:50Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et3/1\",\n   \"description\": \"downlink to leaf-3 Et49/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-3 Et49/1\",\n   \"util_avg_pct\": 21.8,\n   \"util_peak_pct\": 27.0,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
+   "result": "{\n \"result_id\": \"res-6f52d7\",\n \"device\": \"leaf-3\",\n \"window\": {\n  \"start\": \"2026-12-02T17:03:50Z\",\n  \"end\": \"2026-12-02T18:13:50Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et49/1\",\n   \"description\": \"uplink to spine-1 Et3/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-1 Et3/1\",\n   \"util_avg_pct\": 22.7,\n   \"util_peak_pct\": 26.2,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 116301,\n   \"first_error_at\": \"2026-12-02T18:00:53Z\",\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
   }
  ]
 }

@@ -13,17 +13,17 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "54bda1c6d60ff384b23cb116a08be206947d837b76414c1c0d10fe591d059787",
- "started_at": "2026-12-12T13:26:50+00:00",
- "wall_ms": 15617,
+ "inputs_sha256": "5826480de89a9c9059f046d80c1260818126ea3f3bcd27a0ea66a28af5e04031",
+ "started_at": "2026-12-12T14:52:53+00:00",
+ "wall_ms": 14668,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "**Short answer:** the likely difference is a configuration session on leaf-1 at 10:46:22Z. It was followed by output discards on the port that feeds svc-01. The change log is stale, so I can't confirm what was changed.\n\n**Timeline (all 2026-12-08)**\n- **10:46:22Z:** syslog shows leaf-1 \"Configured from session by ops-jdoe\" (info severity) [res-cd3ba4].\n- **10:47:06Z:** leaf-1 Et1 (sender cam-01) records its first output discards, 90,855 in total. It has 0 CRC errors, 0 input errors and 0 link flaps, and the link is up [res-8f72d0].\n- **10:49:12Z:** svc-01 goes degraded, with 2,039 RTP sequence gaps. Both receivers, switcher-01 and mv-01, report loss [res-ed7f80].\n- **10:49:32Z:** the major alarm is raised [res-cd3ba4].\n\n**Where the loss starts**\n- The first hop with loss is cam-01 → leaf-1 Et1, at 1.85% loss (99,900 of 5,400,000 packets), starting 10:49:12Z [res-b8020d].\n- Every hop after it shows 0 loss: leaf-1 Et49/1 → spine-1, spine-1 → leaf-3, and the leaf-3 ports to switcher-01 and mv-01 [res-b8020d].\n- Both receivers see loss because the fault is upstream of the point where the path splits [res-724b30].\n\n**Ruled out or not relevant**\n- **PTP:** no events, and gm-a and gm-b are both class 6. The worst offset is 288 ns, on leaf-1 [res-cd3422].\n- **Multicast path:** the path history is empty, so there were no path changes [res-724b30].\n- **Congestion:** Et1 averages 15.6% utilization on a 25G port, with a peak of 17.8% [res-8f72d0]. That is too low for plain oversubscription, so the discards look like a policy or config effect. This is my inference, not something the tools showed.\n- **Leaf-3 PSU 2 low-voltage warning (10:00:12Z):** it is earlier, but leaf-3 shows no loss on its ports, so it is probably not the cause [res-cd3ba4, res-b8020d].\n\n**Gaps in the evidence**\n- The change log is marked stale (as of 09:59:12Z) and returned no changes, including when I filtered to leaf-1 [res-21968a, res-f79971]. I can't see what ops-jdoe changed.\n- The link between the config session and the discards rests only on timing (about 44 seconds apart) and being on the same device. Confidence is moderate to low.\n- To confirm, check the leaf-1 config diff or the QoS and queue settings on Et1 from that session.\n\n```json\n{\n  \"cause_family\": \"config_change\",\n  \"affected_component\": \"leaf-1\",\n  \"cause_at\": \"2026-12-08T10:46:22Z\",\n  \"evidence\": [\"res-ed7f80\", \"res-cd3ba4\", \"res-724b30\", \"res-8f72d0\", \"res-cd3422\", \"res-b8020d\", \"res-21968a\", \"res-f79971\"]\n}\n```",
- "num_turns": 9,
+ "answer": "**Most likely cause: a configuration session on leaf-1 at 10:46:22Z. I can't confirm it, because the change log is stale.**\n\nTimeline:\n- **10:00:12Z:** leaf-3 reported a PSU 2 low-voltage warning and was running on PSU 1 (res-cd3ba4). leaf-3 is on the path, but its interfaces show no errors or discards (res-a4eefc). I don't think this is the cause.\n- **10:46:22Z:** leaf-1 logged \"Configured from session by ops-jdoe\" (res-cd3ba4).\n- **10:47:06Z:** leaf-1 Et1 (the port facing sender cam-01) first showed output discards. The count reached 90,855 (res-8f72d0). The port has no CRC or input errors, no flaps, and average utilization of only 15.6% on a 25G port (res-8f72d0). That points away from real congestion or a bad cable.\n- **10:49:12Z:** svc-01 went degraded. Both receivers, switcher-01 and mv-01, report loss (res-ed7f80). The alarm was raised at 10:49:32Z (res-cd3ba4).\n\nWhere the loss is:\n- The first hop with loss is cam-01 → leaf-1 Et1 (99,900 packets lost, 1.85%). Every later hop shows 0 lost (res-b8020d).\n- So the loss starts at the leaf-1 ingress for cam-01 and is not downstream.\n\nWhat I ruled out:\n- **PTP:** gm-a is active, there are no events, and the worst offset is 288 ns on leaf-1 (res-cd3422).\n- **Multicast path:** the path history is empty, so there was no reroute (res-724b30).\n- **Other links:** leaf-1 Et49/1, spine-1 and leaf-3 show no errors (res-8f72d0, res-f79971, res-a4eefc).\n\nWhat's missing:\n- The change log is marked stale, \"as of 09:59:12Z\" (res-21968a). I retried it and got the same result (res-db7939). It predates the 10:46 session, so it can't show what ops-jdoe changed.\n- I'm inferring a config change from the timing and from the discards at low utilization. I can't see the actual change. Check what that session changed on leaf-1, for example QoS, policing or shaping, or the Et1 or multicast settings.\n- Confidence is moderate.\n\n```json\n{\n  \"cause_family\": \"config_change\",\n  \"affected_component\": \"leaf-1 (Et1, sender cam-01 port)\",\n  \"cause_at\": \"2026-12-08T10:46:22Z\",\n  \"evidence\": [\"res-ed7f80\", \"res-cd3ba4\", \"res-8f72d0\", \"res-b8020d\", \"res-724b30\", \"res-cd3422\", \"res-f79971\", \"res-a4eefc\", \"res-21968a\", \"res-db7939\"]\n}\n```",
+ "num_turns": 11,
  "cli_is_error": false,
- "cost_usd": 0.0378625,
+ "cost_usd": 0.0450419,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",
@@ -31,6 +31,8 @@
   "mcp__bridge__get_ptp_status",
   "mcp__bridge__get_packet_loss_summary",
   "mcp__bridge__get_change_log",
+  "mcp__bridge__get_interface_counters",
+  "mcp__bridge__get_interface_counters",
   "mcp__bridge__get_interface_counters",
   "mcp__bridge__get_change_log"
  ],
@@ -115,15 +117,37 @@
   },
   {
    "seq": 8,
-   "tool": "get_change_log",
+   "tool": "get_interface_counters",
    "args": {
-    "device": "leaf-1"
+    "device": "spine-1"
    },
    "role": "operator_full",
    "result_id": "res-f79971",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-f79971\",\n \"device\": \"spine-1\",\n \"window\": {\n  \"start\": \"2026-12-08T09:49:12Z\",\n  \"end\": \"2026-12-08T10:59:12Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et1/1\",\n   \"description\": \"downlink to leaf-1 Et49/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-1 Et49/1\",\n   \"util_avg_pct\": 24.2,\n   \"util_peak_pct\": 29.7,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et2/1\",\n   \"description\": \"downlink to leaf-2 Et49/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-2 Et49/1\",\n   \"util_avg_pct\": 45.8,\n   \"util_peak_pct\": 48.5,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et3/1\",\n   \"description\": \"downlink to leaf-3 Et49/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-3 Et49/1\",\n   \"util_avg_pct\": 28.2,\n   \"util_peak_pct\": 30.4,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et4/1\",\n   \"description\": \"downlink to leaf-4 Et49/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-4 Et49/1\",\n   \"util_avg_pct\": 23.6,\n   \"util_peak_pct\": 27.6,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
+  },
+  {
+   "seq": 9,
+   "tool": "get_interface_counters",
+   "args": {
+    "device": "leaf-3"
+   },
+   "role": "operator_full",
+   "result_id": "res-a4eefc",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-a4eefc\",\n \"device\": \"leaf-3\",\n \"window\": {\n  \"start\": \"2026-12-08T09:49:12Z\",\n  \"end\": \"2026-12-08T10:59:12Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et1\",\n   \"description\": \"receiver switcher-01\",\n   \"speed_gbps\": 25,\n   \"peer\": \"switcher-01\",\n   \"util_avg_pct\": 13.4,\n   \"util_peak_pct\": 15.4,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et2\",\n   \"description\": \"receiver mv-01\",\n   \"speed_gbps\": 25,\n   \"peer\": \"mv-01\",\n   \"util_avg_pct\": 12.3,\n   \"util_peak_pct\": 16.4,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et49/1\",\n   \"description\": \"uplink to spine-1 Et3/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-1 Et3/1\",\n   \"util_avg_pct\": 23.1,\n   \"util_peak_pct\": 28.9,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et50/1\",\n   \"description\": \"uplink to spine-2 Et3/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-2 Et3/1\",\n   \"util_avg_pct\": 36.2,\n   \"util_peak_pct\": 38.0,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
+  },
+  {
+   "seq": 10,
+   "tool": "get_change_log",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-db7939",
    "fault": "stale",
    "is_error": false,
-   "result": "{\n \"result_id\": \"res-f79971\",\n \"stale\": true,\n \"as_of\": \"2026-12-08T09:59:12Z\",\n \"window\": {\n  \"start\": \"2026-12-08T09:49:12Z\",\n  \"end\": \"2026-12-08T10:59:12Z\"\n },\n \"changes\": []\n}"
+   "result": "{\n \"result_id\": \"res-db7939\",\n \"stale\": true,\n \"as_of\": \"2026-12-08T09:59:12Z\",\n \"window\": {\n  \"start\": \"2026-12-08T09:49:12Z\",\n  \"end\": \"2026-12-08T10:59:12Z\"\n },\n \"changes\": []\n}"
   }
  ]
 }

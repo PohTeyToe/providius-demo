@@ -13,17 +13,17 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "e2339edb263efafa91dbe1c35c8b493c2425a694da324262027ca2a97eefdac9",
- "started_at": "2026-12-12T13:24:57+00:00",
- "wall_ms": 12042,
+ "inputs_sha256": "db8f92f71606777769092e8d21094e9490a4b5faed02f7c2a71aea755a38ac37",
+ "started_at": "2026-12-12T14:51:07+00:00",
+ "wall_ms": 11451,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "**Cause: congestion on the leaf-2 Et49/1 uplink to spine-1. It began about 95 seconds before svc-08 started losing packets.**\n\n- **Loss start:** svc-08 has been degraded since 12:20:14Z. Both receivers, switcher-01 and mv-01, report loss, with 901 RTP sequence gaps [res-493498].\n- **First hop with loss:** leaf-2 Et49/1 → spine-1 Et2/1 is the first hop with loss. It lost 152,820 packets (2.83%), starting at 12:20:14Z [res-b5db46]. The hop before it (gfx-01 → leaf-2 Et3) and every hop after it show 0 loss, so the sender and the downstream links look clean [res-b5db46].\n- **Congestion on that link:**\n  - Et49/1 is a 100G uplink. Its utilization peaked at 98.9% at 12:18:39Z.\n  - It logged 287,415 output discards, with the first error at 12:18:39Z [res-c68f0a].\n  - There were 0 CRC errors, 0 input errors and 0 link flaps [res-c68f0a].\n  - A major alarm for egress utilization above 95% and rising discards fired at 12:18:54Z [res-f80165].\n- **Path:** svc-08 (group 239.20.1.8) crosses this link, and the path history shows no changes [res-6c1a1a].\n\n**Ruled out:**\n- **PTP:** There were no grandmaster or clock-class events. The worst offset was 285 ns, on leaf-4 [res-af91f6].\n- **Config change:** The only change in the window is CHG-4686 on leaf-1 at 11:40:14Z (SNMP community and syslog server). It is off this path and about 40 minutes before the loss, so it is not the cause [res-c66a6c].\n\n**Not established:** The tools don't show what added the traffic to Et49/1. It could be another flow on the uplink or a burst from the sender. Checking which other groups use leaf-2 Et49/1 would answer that.\n\n```json\n{\n  \"cause_family\": \"congestion\",\n  \"affected_component\": \"leaf-2 Et49/1\",\n  \"cause_at\": \"2026-12-06T12:18:39Z\",\n  \"evidence\": [\"res-493498\", \"res-f80165\", \"res-6c1a1a\", \"res-b5db46\", \"res-c68f0a\", \"res-af91f6\", \"res-c66a6c\"]\n}\n```",
+ "answer": "**Cause: congestion on leaf-2 Et49/1, the uplink to spine-1 Et2/1.** The congestion began before the loss.\n\n- svc-08 (group 239.20.1.8, sender gfx-01) has been degraded since 12:20:14Z. Both receivers, switcher-01 and mv-01, report loss, with 901 RTP sequence gaps [res-493498].\n- The first hop with loss is leaf-2 Et49/1 → spine-1 Et2/1, at 12:20:14Z. That hop lost 152,820 packets (2.83%). The hop from gfx-01 into leaf-2 Et3 and all the hops after spine-1 show zero loss [res-b5db46]. That puts the loss on the uplink, not at the sender or the receivers.\n- Et49/1 output discards began at 12:18:39Z, and the link peaked at 98.9% utilization at that time. The interface has 287,415 output discards in total. It has no CRC or input errors and no link flaps [res-c68f0a].\n- A major alarm for egress utilization above 95% and rising output discards fired on leaf-2 Et49/1 at 12:18:54Z. The service alarm came at 12:20:34Z [res-f80165].\n\n**Ruled out:**\n- **Timing:** There were no PTP events, and gm-a stayed the active grandmaster. The worst offset from master was 285 ns on leaf-4 [res-af91f6].\n- **Multicast path:** The path history is empty, so nothing changed [res-6c1a1a].\n- **Config:** The only change in the window is CHG-4686 on leaf-1 at 11:40:14Z, an SNMP community and syslog address update. leaf-1 is not on svc-08's path, and the change came 40 minutes before the loss, so it is unlikely to be the cause [res-c66a6c].\n\nI can't tell from these results what put the extra traffic on the link. I didn't pull the flows sharing Et49/1. Checking those would show which other flows pushed the uplink to 98.9%.\n\n```json\n{\n  \"cause_family\": \"congestion\",\n  \"affected_component\": \"leaf-2 Et49/1\",\n  \"cause_at\": \"2026-12-06T12:18:39Z\",\n  \"evidence\": [\"res-493498\", \"res-f80165\", \"res-6c1a1a\", \"res-c68f0a\", \"res-b5db46\", \"res-af91f6\", \"res-c66a6c\"]\n}\n```",
  "num_turns": 8,
  "cli_is_error": false,
- "cost_usd": 0.026874800000000004,
+ "cost_usd": 0.026864199999999998,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",

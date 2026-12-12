@@ -13,17 +13,17 @@
  "role": "operator_full",
  "tool_description_variant": "baseline",
  "system_prompt_sha": "d534e2ff71f3",
- "inputs_sha256": "c32889c620664d67b3e6abf1e779eded9cee6417bc47ff10dd56627099dbbcf1",
- "started_at": "2026-12-12T13:26:39+00:00",
- "wall_ms": 16692,
+ "inputs_sha256": "f6541a6bb6a9ba025f7290fdf6db3666a02b3842ac3684063c524795796ad8d4",
+ "started_at": "2026-12-12T14:52:39+00:00",
+ "wall_ms": 13860,
  "model": "claude-sonnet-5-5",
  "mcp_status": [
   "connected"
  ],
- "answer": "**Likely cause: a configuration session on leaf-1 at 10:46:22Z, shortly before loss began. The change log is stale, so I can't confirm what was changed.**\n\n- **Loss start:** svc-01 has been degraded since 10:49:12Z [res-9bcd39]. Both receivers, switcher-01 and mv-01, report loss [res-9bcd39]. The alarm was raised at 10:49:32Z [res-a71514].\n- **Where loss starts:** The first hop with loss is cam-01 to leaf-1 Et1, from 10:49:12Z [res-577f35]. It is 1.85% loss, or 99,900 packets. Every later hop shows 0 loss [res-577f35], so the fault is at the sender-facing port on leaf-1.\n- **Counters on leaf-1 Et1:** Output discards are 90,855, first seen at 10:47:06Z [res-6610a1]. That is about 2 minutes before the loss. CRC errors, input errors and link flaps are all 0 on that port [res-6610a1]. Utilization is low, averaging 15.6% with a 17.8% peak on a 25G port [res-6610a1]. That doesn't look like ordinary congestion.\n- **Config session:** leaf-1 logged \"Configured from session by ops-jdoe\" at 10:46:22Z [res-a71514]. That is about 44 seconds before the first discards and before the loss. It is the only event on the path ahead of the discards.\n- **Ruled out:**\n  - Multicast path: there were no path changes [res-7c87ea].\n  - PTP: there were no events, and the grandmaster stayed gm-a [res-a926a3]. The worst offset was 288 ns on leaf-1 [res-a926a3].\n  - Other links: the other hops are clean [res-577f35].\n- **Misleading item:** The leaf-3 PSU 2 low-voltage warning at 10:00:12Z [res-a71514] is on the path's far side. It came about 49 minutes before the loss, and leaf-3 hops show no loss [res-577f35]. I don't think it is the cause.\n- **Missing evidence:** The change log returned no changes, but it is marked stale, as of 09:59:12Z [res-62bb9a, res-24d81c]. That is before the 10:46 session, so it can't confirm or rule out a change. I couldn't read the content of the session.\n\nConfidence is moderate-low. The timing and location fit a config change on leaf-1, such as a policy or queue change affecting Et1. To confirm, check ops-jdoe's session on leaf-1 and the Et1 queue and QoS config.\n\n```json\n{\n  \"cause_family\": \"config_change\",\n  \"affected_component\": \"leaf-1 Et1\",\n  \"cause_at\": \"2026-12-08T10:46:22Z\",\n  \"evidence\": [\"res-9bcd39\", \"res-a71514\", \"res-577f35\", \"res-6610a1\", \"res-7c87ea\", \"res-a926a3\", \"res-62bb9a\", \"res-24d81c\"]\n}\n```",
+ "answer": "**Short answer:** The only change I found before the loss is a configuration session on leaf-1 at 10:46:22Z. I can't confirm what that session changed, because the change log is stale.\n\n**What changed, in order**\n- leaf-1 logged \"Configured from session by ops-jdoe\" at 2026-12-08T10:46:22Z (info) [res-a71514].\n- leaf-1 Et1 (the port facing sender cam-01) first showed errors at 10:47:06Z. It has 90,855 output discards, 0 CRC errors, 0 input errors and 0 link flaps [res-6610a1].\n- svc-01 went degraded at 10:49:12Z with 2,039 RTP sequence gaps, and both receivers (switcher-01 and mv-01) report loss [res-9bcd39]. The alarm was raised at 10:49:32Z [res-a71514].\n\n**Where the loss starts**\n- The first hop with loss is cam-01 → leaf-1 Et1. It shows 99,900 of 5,400,000 packets lost (1.85%), starting at 10:49:12Z [res-577f35].\n- Every hop after that shows 0 loss: leaf-1 Et49/1 → spine-1, spine-1 → leaf-3, and leaf-3 to both receivers [res-577f35].\n- The multicast path has no history of changes [res-7c87ea].\n\n**Ruled out or unlikely**\n- **Timing:** There were no grandmaster or clock-class events. gm-a stayed active, and the worst offset was 288 ns on leaf-1 [res-a926a3].\n- **CRC errors:** There were none on leaf-1 Et1 [res-6610a1].\n- **Congestion:** Et1 peaked at only 17.8% of its 25G, so ordinary congestion doesn't explain the discards [res-6610a1].\n- **Leaf-3 PSU alarm:** The \"PSU 2 input voltage low\" warning at 10:00:12Z [res-a71514] is on leaf-3. Loss is already present before traffic reaches leaf-3, so this is not the cause.\n\n**Gaps and confidence**\n- The change log is marked stale. It is only current to 09:59:12Z, before the 10:46Z session, and it returned no changes [res-62bb9a, res-24d81c]. That empty result does not show that nothing changed. I can't tell what ops-jdoe changed.\n- The link between the 10:46:22Z session and the discards is based on timing only. Confidence is moderate. Check leaf-1's running config and recent edits for Et1, such as queue, shaping, or multicast settings.\n\n```json\n{\n  \"cause_family\": \"config_change\",\n  \"affected_component\": \"leaf-1 Et1\",\n  \"cause_at\": \"2026-12-08T10:46:22Z\",\n  \"evidence\": [\"res-9bcd39\", \"res-a71514\", \"res-6610a1\", \"res-577f35\", \"res-7c87ea\", \"res-a926a3\", \"res-62bb9a\", \"res-24d81c\"]\n}\n```",
  "num_turns": 9,
  "cli_is_error": false,
- "cost_usd": 0.0365886,
+ "cost_usd": 0.0386299,
  "tool_uses_seen_by_cli": [
   "mcp__bridge__get_service_health",
   "mcp__bridge__list_alarms",
@@ -116,7 +116,9 @@
   {
    "seq": 8,
    "tool": "get_change_log",
-   "args": {},
+   "args": {
+    "device": "leaf-1"
+   },
    "role": "operator_full",
    "result_id": "res-24d81c",
    "fault": "stale",
