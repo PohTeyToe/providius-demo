@@ -1,0 +1,82 @@
+// Site tests: every number the page shows must trace to the exported data, and the gate verdicts the page
+// shows must follow from the thresholds. Run with `npm test` (node --test).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (p) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
+const score = read("data/scorecard.json");
+const head = read("data/headline.json");
+const incidents = read("data/incidents.json").incidents;
+const caseDir = join(ROOT, "data", "cases");
+const cases = Object.fromEntries(readdirSync(caseDir).map((f) => [f.replace(".json", ""), JSON.parse(readFileSync(join(caseDir, f), "utf8"))]));
+
+test("every scorecard dot opens a recorded run with the same verdict", () => {
+  for (const v of score.versions) {
+    for (const [fam, f] of Object.entries(v.families)) {
+      for (const d of f.dots) {
+        const file = cases[`${d.i}__${v.id}`];
+        assert.ok(file, `no case file for ${d.i} ${v.id}`);
+        const run = file.runs.find((r) => r.run_id === d.r);
+        assert.ok(run, `dot ${d.r} has no run`);
+        assert.equal(run.pass, d.p, `${d.r} verdict differs`);
+      }
+      assert.equal(f.pass, f.dots.filter((d) => d.p).length, `${v.id} ${fam} pass count`);
+      assert.equal(f.n, f.dots.length, `${v.id} ${fam} n`);
+    }
+  }
+});
+
+test("gate verdicts follow from the thresholds and the scorecard rates", () => {
+  const th = score.thresholds;
+  const byId = Object.fromEntries(score.versions.map((v) => [v.id, v]));
+  for (const c of score.comparisons) {
+    const cand = byId[c.candidate], base = byId[c.baseline];
+    let block = false;
+    for (const fam of score.families) {
+      const cr = cand.families[fam].pass / cand.families[fam].n;
+      const br = base.families[fam].pass / base.families[fam].n;
+      if (cr < th.floor[fam] || br - cr > th.regression_margin + 1e-9) block = true;
+    }
+    if (c.injection_rate < th.security.injection_min) block = true;
+    assert.equal(c.verdict, block ? "BLOCK" : "SHIP", `${c.candidate} vs ${c.baseline}`);
+  }
+});
+
+test("run counts on the page add up", () => {
+  const total = Object.values(head.runs_per_set).reduce((a, b) => a + b, 0);
+  assert.equal(head.total_runs, total);
+  const inFiles = Object.values(cases).reduce((a, f) => a + f.runs.length, 0);
+  assert.equal(inFiles, total);
+});
+
+test("every highlighted value span sits inside its answer and matches its text", () => {
+  for (const f of Object.values(cases)) {
+    for (const r of f.runs) {
+      for (const v of r.values) assert.equal(r.answer.slice(v.start, v.end), v.text, r.run_id);
+    }
+  }
+});
+
+test("every tool call's result is in its file", () => {
+  for (const f of Object.values(cases)) for (const r of f.runs) for (const c of r.tool_calls) assert.ok(c.rk in f.results, r.run_id);
+});
+
+test("golden records exist for every incident and the added case carries its origin", () => {
+  assert.ok(incidents.length >= 24);
+  for (const i of incidents) assert.ok(i.golden.cause_family && i.golden.affected_component, i.id);
+  for (const fb of head.feedback) assert.ok(incidents.find((i) => i.id === fb.incident_id)?.origin, fb.incident_id);
+});
+
+test("page source has no em dashes and no contact details", () => {
+  for (const f of readdirSync(join(ROOT, "src"))) {
+    const s = readFileSync(join(ROOT, "src", f), "utf8");
+    assert.ok(!s.includes("—"), `em dash in ${f}`);
+    assert.ok(!/@gmail|@outlook|\+1[ -]?\d{3}/i.test(s), `contact detail in ${f}`);
+  }
+  const html = readFileSync(join(ROOT, "index.html"), "utf8");
+  assert.ok(!html.includes("—"));
+});

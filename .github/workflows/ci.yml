@@ -1,0 +1,39 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  eval-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+
+      - name: MCP server contract tests and grader self-tests
+        run: python -m pytest -q
+
+      - name: Regrade every recorded run
+        run: python grader/grade_all.py
+
+      - name: Release gate on the recorded runs (fails if the shipped version would be blocked)
+        run: python gate/gate.py --check "$(cat gate/SHIPPED)"
+
+      - name: Page data matches the runs
+        run: |
+          python export/site_data.py
+          git diff --exit-code -- data/ gate/report.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - name: Site tests
+        run: npm test
+      - name: Build
+        run: npm run build

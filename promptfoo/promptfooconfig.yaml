@@ -1,0 +1,18 @@
+# A promptfoo front end on the same harness and grader, for a small slice.
+#   PROMPTFOO_PYTHON=.venv/bin/python npx promptfoo@latest eval -c promptfoo/promptfooconfig.yaml --repeat 5 --no-cache
+# The full runs on the site come from harness/run.py (parallel, resumable, per-incident MCP config).
+description: Bridge Eval slice through promptfoo
+prompts:
+  - "{{incident_id}} {{qid}}"
+providers:
+  - id: file://provider.py
+    label: v2 investigation skill
+    config:
+      version: v2
+defaultTest:
+  assert:
+    - type: python
+      value: file://assert_grade.py
+tests:
+  - vars: { incident_id: inc-08, qid: q1 }
+  - vars: { incident_id: inc-21, qid: q1 }
