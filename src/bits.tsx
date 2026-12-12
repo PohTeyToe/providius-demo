@@ -50,22 +50,50 @@ export function RateBar({ rate, floor, interval }: { rate: number; floor: number
 export function Strip({ inc }: { inc: Incident }) {
   const s = inc.strip;
   const hot = s.hot;
-  const chain = s.nodes;
+  // Hops look like "cam-03 -> leaf-1 Et3" or "spine-1 Et3/1 -> leaf-3 Et49/1". The trunk is sender, its leaf, the spine;
+  // each receiver leaf branches off the spine with its receivers.
+  const hops = s.path.map((p) => p.split(" -> ").map((x) => x.split(" ")[0]));
+  const trunk = [hops[0][0], hops[0][1], hops[1][1]];
+  const spine = trunk[2];
+  const leaves = hops.filter(([a]) => a === spine).map(([, b]) => b);
+  const recv = (leaf: string) => hops.filter(([a, b]) => a === leaf && !b.startsWith("spine")).map(([, b]) => b);
   const isHot = (n: string) => hot.device === n;
   const linkHot = (a: string, b: string) => {
     if (hot.path) return true;
     if (!hot.interface || !hot.device) return false;
-    return s.path.some((p) => p.includes(`${hot.device} ${hot.interface}`) && p.includes(a) && p.includes(b));
+    return s.path.some((p) => p.includes(`${hot.device} ${hot.interface}`) && p.startsWith(a) && p.includes(`-> ${b}`));
   };
+  const node = (n: string) => <span className={`node ${isHot(n) ? "hot" : ""} ${/^(leaf|spine)/.test(n) ? "sw" : ""}`}>{n}</span>;
+  const link = (a: string, b: string) => <span className={`link ${linkHot(a, b) ? "hot" : ""}`} aria-hidden="true" />;
   return (
     <figure className="strip" aria-label="Service path">
-      <div className="strip-row">
-        {chain.map((n, i) => (
-          <span className="strip-cell" key={n}>
-            {i > 0 && <span className={`link ${linkHot(chain[i - 1], n) ? "hot" : ""}`} aria-hidden="true" />}
-            <span className={`node ${isHot(n) ? "hot" : ""} ${n.startsWith("leaf") || n.startsWith("spine") ? "sw" : ""}`}>{n}</span>
-          </span>
-        ))}
+      <div className="strip-tree">
+        <div className="strip-row">
+          {trunk.map((n, i) => (
+            <span className="strip-cell" key={n}>
+              {i > 0 && link(trunk[i - 1], n)}
+              {node(n)}
+            </span>
+          ))}
+        </div>
+        <div className="strip-branches">
+          {leaves.map((l) => (
+            <div className="strip-row" key={l}>
+              <span className="strip-cell">
+                {link(spine, l)}
+                {node(l)}
+              </span>
+              <span className="strip-cell">
+                {link(l, recv(l)[0])}
+                <span className="recv">
+                  {recv(l).map((r) => (
+                    <span key={r}>{node(r)}</span>
+                  ))}
+                </span>
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
       <figcaption>
         <span className="mono">{s.group}</span> path for {inc.service_id}. Timing from{" "}

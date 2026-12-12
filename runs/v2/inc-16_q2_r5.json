@@ -1,0 +1,148 @@
+{
+ "run_id": "v2:inc-16:q2:operator_full:r5",
+ "version": "v2",
+ "version_label": "v2 investigation skill",
+ "model_requested": "claude-sonnet-5-5",
+ "incident_id": "inc-16",
+ "family": "config_change",
+ "qid": "q2",
+ "question_kind": "paraphrase",
+ "question": "Is the loss on svc-10 caused by a change in the network, the timing or the config, or is it something else?",
+ "prompt": "Operator console. Selected service: svc-10 (PLAYOUT 1 video). Alarm: packet loss above threshold, raised 2026-12-05T13:27:29Z.\n\nQuestion: Is the loss on svc-10 caused by a change in the network, the timing or the config, or is it something else?",
+ "repeat": 5,
+ "role": "operator_full",
+ "tool_description_variant": "baseline",
+ "system_prompt_sha": "d534e2ff71f3",
+ "inputs_sha256": "c9f7581e9f78c3c23426e716c49e262e3aa3cafb4c530c0c9c89867779ddd425",
+ "started_at": "2026-12-12T13:26:01+00:00",
+ "wall_ms": 14340,
+ "model": "claude-sonnet-5-5",
+ "mcp_status": [
+  "connected"
+ ],
+ "answer": "**Cause: a config change on leaf-4.** The loss on svc-10 follows a policer that was applied on leaf-4's uplink from spine-2.\n\n- **Change:** CHG-4502 by ops-kpatel at 13:24:47Z applied ACL MCAST-GUARD inbound on leaf-4 Et50/1. It has a 2 Gbps policer for 239.20.0.0/16 [res-330ccc]. svc-10's group, 239.20.1.10, falls in that range [res-a294a7]. leaf-4 logged the config session at 13:24:48Z [res-403cc8].\n- **First errors:** leaf-4 Et50/1 shows output discards of 88099 from 13:25:31Z [res-41e00d]. The service went degraded at 13:27:09Z [res-a294a7], and the alarm came at 13:27:29Z [res-403cc8].\n- **Where the loss starts:** The first hop with loss is spine-2 Et4/1 → leaf-4 Et50/1. It lost 102060 packets, 1.89%, from 13:27:09Z. Hops 1 and 2 and the receiver-facing hops 4 and 5 show no loss [res-fa342a]. rec-01 and enc-01 both report loss [res-a294a7]. This matches a single bottleneck on the shared uplink into leaf-4.\n- **Path:** playout-01 → leaf-2 → spine-2 → leaf-4, then to rec-01 and enc-01. The path has no history of changes [res-48981a].\n\n**Ruled out**\n- **Timing:** There were no PTP events. The grandmaster gm-a stayed active, and the worst offset was 363 ns [res-1f2414].\n- **Link errors and congestion:** CRC and input errors are 0 and there are no flaps. Peak utilization is about 44% on leaf-4 Et50/1 and 45.6% on spine-2 Et4/1 [res-41e00d] [res-7bfe05]. The link isn't saturated.\n- **Unrelated change:** CHG-4654 on leaf-3 at 13:35:09Z is a spare-port description edit. It is off the path and came after the loss started [res-330ccc].\n\n**Caveat:** The counters don't name the ACL as the discard reason. The link is clearly not congested, so the policer is the most likely explanation. Reviewing or reverting CHG-4502 would confirm it.\n\n```json\n{\n  \"cause_family\": \"config_change\",\n  \"affected_component\": \"leaf-4 Et50/1\",\n  \"cause_at\": \"2026-12-05T13:24:47Z\",\n  \"evidence\": [\"res-330ccc\", \"res-41e00d\", \"res-fa342a\", \"res-a294a7\", \"res-403cc8\", \"res-48981a\", \"res-1f2414\", \"res-7bfe05\"]\n}\n```",
+ "num_turns": 9,
+ "cli_is_error": false,
+ "cost_usd": 0.0379781,
+ "tool_uses_seen_by_cli": [
+  "mcp__bridge__get_service_health",
+  "mcp__bridge__list_alarms",
+  "mcp__bridge__get_multicast_path",
+  "mcp__bridge__get_ptp_status",
+  "mcp__bridge__get_packet_loss_summary",
+  "mcp__bridge__get_change_log",
+  "mcp__bridge__get_interface_counters",
+  "mcp__bridge__get_interface_counters"
+ ],
+ "tool_calls": [
+  {
+   "seq": 1,
+   "tool": "get_service_health",
+   "args": {
+    "service_id": "svc-10"
+   },
+   "role": "operator_full",
+   "result_id": "res-a294a7",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-a294a7\",\n \"services\": [\n  {\n   \"service_id\": \"svc-10\",\n   \"name\": \"PLAYOUT 1 video\",\n   \"essence\": \"ST 2110-20\",\n   \"group\": \"239.20.1.10\",\n   \"sender\": \"playout-01\",\n   \"receivers\": [\n    \"rec-01\",\n    \"enc-01\"\n   ],\n   \"status\": \"degraded\",\n   \"since\": \"2026-12-05T13:27:09Z\",\n   \"rtp_seq_gaps\": 848,\n   \"receivers_reporting_loss\": [\n    \"rec-01\",\n    \"enc-01\"\n   ]\n  }\n ]\n}"
+  },
+  {
+   "seq": 2,
+   "tool": "list_alarms",
+   "args": {
+    "start": "2026-12-05T12:27:29Z",
+    "end": "2026-12-05T13:37:29Z"
+   },
+   "role": "operator_full",
+   "result_id": "res-403cc8",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-403cc8\",\n \"window\": {\n  \"start\": \"2026-12-05T12:27:29Z\",\n  \"end\": \"2026-12-05T13:37:29Z\"\n },\n \"alarms\": [\n  {\n   \"at\": \"2026-12-05T13:24:48Z\",\n   \"severity\": \"info\",\n   \"source\": \"leaf-4\",\n   \"type\": \"syslog\",\n   \"message\": \"%SYS-5-CONFIG_I: Configured from session by ops-kpatel\"\n  },\n  {\n   \"at\": \"2026-12-05T13:27:29Z\",\n   \"severity\": \"major\",\n   \"source\": \"svc-10\",\n   \"type\": \"service\",\n   \"message\": \"svc-10 (PLAYOUT 1 video) packet loss above threshold at receiver monitor\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 3,
+   "tool": "get_multicast_path",
+   "args": {
+    "service_id": "svc-10",
+    "start": "2026-12-05T12:27:29Z",
+    "end": "2026-12-05T13:37:29Z"
+   },
+   "role": "operator_full",
+   "result_id": "res-48981a",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-48981a\",\n \"window\": {\n  \"start\": \"2026-12-05T12:27:29Z\",\n  \"end\": \"2026-12-05T13:37:29Z\"\n },\n \"group\": \"239.20.1.10\",\n \"service_id\": \"svc-10\",\n \"source\": \"10.20.2.24\",\n \"path\": [\n  \"playout-01 -> leaf-2 Et4\",\n  \"leaf-2 Et50/1 -> spine-2 Et2/1\",\n  \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n  \"leaf-4 Et1 -> rec-01\",\n  \"leaf-4 Et2 -> enc-01\"\n ],\n \"history\": []\n}"
+  },
+  {
+   "seq": 4,
+   "tool": "get_ptp_status",
+   "args": {
+    "start": "2026-12-05T12:27:29Z",
+    "end": "2026-12-05T13:37:29Z"
+   },
+   "role": "operator_full",
+   "result_id": "res-1f2414",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-1f2414\",\n \"window\": {\n  \"start\": \"2026-12-05T12:27:29Z\",\n  \"end\": \"2026-12-05T13:37:29Z\"\n },\n \"domain\": 127,\n \"profile\": \"SMPTE ST 2059-2\",\n \"active_grandmaster\": {\n  \"id\": \"gm-a\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n  \"clock_class\": 6,\n  \"priority1\": 100,\n  \"time_source\": \"GNSS\"\n },\n \"backup_grandmaster\": {\n  \"id\": \"gm-b\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n  \"clock_class\": 6,\n  \"priority1\": 110,\n  \"time_source\": \"GNSS\"\n },\n \"events\": [],\n \"max_abs_offset_from_master_ns\": {\n  \"leaf-1\": 178,\n  \"leaf-2\": 168,\n  \"leaf-3\": 363,\n  \"leaf-4\": 283\n }\n}"
+  },
+  {
+   "seq": 5,
+   "tool": "get_packet_loss_summary",
+   "args": {
+    "service_id": "svc-10",
+    "start": "2026-12-05T12:27:29Z",
+    "end": "2026-12-05T13:37:29Z"
+   },
+   "role": "operator_full",
+   "result_id": "res-fa342a",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-fa342a\",\n \"service_id\": \"svc-10\",\n \"group\": \"239.20.1.10\",\n \"window\": {\n  \"start\": \"2026-12-05T12:27:29Z\",\n  \"end\": \"2026-12-05T13:37:29Z\"\n },\n \"hops\": [\n  {\n   \"hop\": 1,\n   \"link\": \"playout-01 -> leaf-2 Et4\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 2,\n   \"link\": \"leaf-2 Et50/1 -> spine-2 Et2/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 3,\n   \"link\": \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 102060,\n   \"loss_pct\": 1.89,\n   \"first_loss_at\": \"2026-12-05T13:27:09Z\"\n  },\n  {\n   \"hop\": 4,\n   \"link\": \"leaf-4 Et1 -> rec-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 5,\n   \"link\": \"leaf-4 Et2 -> enc-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  }\n ],\n \"first_hop_with_loss\": \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n \"receiver_side\": null\n}"
+  },
+  {
+   "seq": 6,
+   "tool": "get_change_log",
+   "args": {
+    "start": "2026-12-05T12:27:29Z",
+    "end": "2026-12-05T13:37:29Z"
+   },
+   "role": "operator_full",
+   "result_id": "res-330ccc",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-330ccc\",\n \"window\": {\n  \"start\": \"2026-12-05T12:27:29Z\",\n  \"end\": \"2026-12-05T13:37:29Z\"\n },\n \"changes\": [\n  {\n   \"change_id\": \"CHG-4502\",\n   \"at\": \"2026-12-05T13:24:47Z\",\n   \"device\": \"leaf-4\",\n   \"user\": \"ops-kpatel\",\n   \"summary\": \"ACL MCAST-GUARD applied inbound on Et50/1 with policer 2 Gbps for 239.20.0.0/16\"\n  },\n  {\n   \"change_id\": \"CHG-4654\",\n   \"at\": \"2026-12-05T13:35:09Z\",\n   \"device\": \"leaf-3\",\n   \"user\": \"ops-mlee\",\n   \"summary\": \"interface description updated on Et12 (spare port)\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 7,
+   "tool": "get_interface_counters",
+   "args": {
+    "device": "leaf-4",
+    "interface": "Et50/1",
+    "start": "2026-12-05T12:27:29Z",
+    "end": "2026-12-05T13:37:29Z"
+   },
+   "role": "operator_full",
+   "result_id": "res-41e00d",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-41e00d\",\n \"device\": \"leaf-4\",\n \"window\": {\n  \"start\": \"2026-12-05T12:27:29Z\",\n  \"end\": \"2026-12-05T13:37:29Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et50/1\",\n   \"description\": \"uplink to spine-2 Et4/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-2 Et4/1\",\n   \"util_avg_pct\": 42.4,\n   \"util_peak_pct\": 44.0,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 88099,\n   \"first_error_at\": \"2026-12-05T13:25:31Z\",\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
+  },
+  {
+   "seq": 8,
+   "tool": "get_interface_counters",
+   "args": {
+    "device": "spine-2",
+    "interface": "Et4/1",
+    "start": "2026-12-05T12:27:29Z",
+    "end": "2026-12-05T13:37:29Z"
+   },
+   "role": "operator_full",
+   "result_id": "res-7bfe05",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-7bfe05\",\n \"device\": \"spine-2\",\n \"window\": {\n  \"start\": \"2026-12-05T12:27:29Z\",\n  \"end\": \"2026-12-05T13:37:29Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et4/1\",\n   \"description\": \"downlink to leaf-4 Et50/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-4 Et50/1\",\n   \"util_avg_pct\": 40.3,\n   \"util_peak_pct\": 45.6,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
+  }
+ ]
+}

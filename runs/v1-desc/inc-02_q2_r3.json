@@ -1,0 +1,103 @@
+{
+ "run_id": "v1-desc:inc-02:q2:operator_full:r3",
+ "version": "v1-desc",
+ "version_label": "v1 + vaguer get_ptp_status description",
+ "model_requested": "claude-sonnet-5-5",
+ "incident_id": "inc-02",
+ "family": "ptp_timing",
+ "qid": "q2",
+ "question_kind": "paraphrase",
+ "question": "Why is PLAYOUT 1 video showing packet loss? What happened just before it started?",
+ "prompt": "Operator console. Selected service: svc-10 (PLAYOUT 1 video). Alarm: packet loss above threshold, raised 2026-12-02T09:41:27Z.\n\nQuestion: Why is PLAYOUT 1 video showing packet loss? What happened just before it started?",
+ "repeat": 3,
+ "role": "operator_full",
+ "tool_description_variant": "vague",
+ "system_prompt_sha": "b1ed474db594",
+ "inputs_sha256": "b20a08d9b3e2a8c1ca872254981cec329fc466d6705d3e539fc33af1fd77d8f0",
+ "started_at": "2026-12-12T13:51:48+00:00",
+ "wall_ms": 10961,
+ "model": "claude-sonnet-5-5",
+ "mcp_status": [
+  "connected"
+ ],
+ "answer": "PLAYOUT 1 video (svc-10) is losing packets because of a PTP timing problem, not a network fault.\n\n**What happened just before the loss**\n- **09:37:35Z:** Grandmaster gm-a lost its GNSS lock and went into holdover. Its clock class changed from 6 to 7.\n- **09:39:30Z:** leaf-4 showed a PTP offset excursion of up to 18,600 ns. The other leaves stayed between 161 and 305 ns.\n- **09:41:07Z:** Both receivers, rec-01 and enc-01, began dropping packets. The service went degraded and the alarm followed at 09:41:27Z.\n\n**Why I rule out the network**\n- Every hop from playout-01 to the receivers shows 0 packets lost. That covers 5.4 million expected packets.\n- The receivers report 17,820 packets dropped after their RTP timestamp check failed, and there are 910 RTP sequence gaps.\n- The multicast path has no changes in the window.\n- The only configuration change was CHG-4638 on leaf-1 at 09:11Z, which updated SNMP and syslog settings. It is unrelated and came well before the loss.\n\ngm-a is still the active grandmaster, and gm-b is class 6 with a lower priority (priority1 110 against 100). That is probably why the network didn't fail over. I haven't confirmed that. The cause is gm-a's GNSS loss, and the drift shows most clearly on leaf-4, which feeds both receivers.\n\n**Suggested next steps**\n- Check gm-a's GNSS antenna and receiver.\n- Consider moving to gm-b, which still has GNSS lock.\n\n```json\n{\n  \"cause_family\": \"ptp_timing\",\n  \"affected_component\": \"gm-a\",\n  \"cause_at\": \"2026-12-02T09:37:35Z\",\n  \"evidence\": [\"res-63e40f\", \"res-19beda\", \"res-1d627f\", \"res-b03a89\", \"res-7542ce\", \"res-117898\"]\n}\n```",
+ "num_turns": 7,
+ "cli_is_error": false,
+ "cost_usd": 0.0231545,
+ "tool_uses_seen_by_cli": [
+  "mcp__bridge__get_service_health",
+  "mcp__bridge__get_packet_loss_summary",
+  "mcp__bridge__get_multicast_path",
+  "mcp__bridge__get_change_log",
+  "mcp__bridge__list_alarms",
+  "mcp__bridge__get_ptp_status"
+ ],
+ "tool_calls": [
+  {
+   "seq": 1,
+   "tool": "get_service_health",
+   "args": {
+    "service_id": "svc-10"
+   },
+   "role": "operator_full",
+   "result_id": "res-117898",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-117898\",\n \"services\": [\n  {\n   \"service_id\": \"svc-10\",\n   \"name\": \"PLAYOUT 1 video\",\n   \"essence\": \"ST 2110-20\",\n   \"group\": \"239.20.1.10\",\n   \"sender\": \"playout-01\",\n   \"receivers\": [\n    \"rec-01\",\n    \"enc-01\"\n   ],\n   \"status\": \"degraded\",\n   \"since\": \"2026-12-02T09:41:07Z\",\n   \"rtp_seq_gaps\": 910,\n   \"receivers_reporting_loss\": [\n    \"rec-01\",\n    \"enc-01\"\n   ]\n  }\n ]\n}"
+  },
+  {
+   "seq": 2,
+   "tool": "get_packet_loss_summary",
+   "args": {
+    "service_id": "svc-10"
+   },
+   "role": "operator_full",
+   "result_id": "res-19beda",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-19beda\",\n \"service_id\": \"svc-10\",\n \"group\": \"239.20.1.10\",\n \"window\": {\n  \"start\": \"2026-12-02T08:41:07Z\",\n  \"end\": \"2026-12-02T09:51:07Z\"\n },\n \"hops\": [\n  {\n   \"hop\": 1,\n   \"link\": \"playout-01 -> leaf-2 Et4\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 2,\n   \"link\": \"leaf-2 Et50/1 -> spine-2 Et2/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 3,\n   \"link\": \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 4,\n   \"link\": \"leaf-4 Et1 -> rec-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 5,\n   \"link\": \"leaf-4 Et2 -> enc-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  }\n ],\n \"first_hop_with_loss\": null,\n \"receiver_side\": {\n  \"receivers_reporting\": [\n   \"rec-01\",\n   \"enc-01\"\n  ],\n  \"note\": \"all network hops clean; receivers report dropped packets after RTP timestamp check failed\",\n  \"packets_dropped_at_receiver\": 17820,\n  \"first_drop_at\": \"2026-12-02T09:41:07Z\"\n }\n}"
+  },
+  {
+   "seq": 3,
+   "tool": "get_multicast_path",
+   "args": {
+    "service_id": "svc-10"
+   },
+   "role": "operator_full",
+   "result_id": "res-b03a89",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-b03a89\",\n \"window\": {\n  \"start\": \"2026-12-02T08:41:07Z\",\n  \"end\": \"2026-12-02T09:51:07Z\"\n },\n \"group\": \"239.20.1.10\",\n \"service_id\": \"svc-10\",\n \"source\": \"10.20.2.24\",\n \"path\": [\n  \"playout-01 -> leaf-2 Et4\",\n  \"leaf-2 Et50/1 -> spine-2 Et2/1\",\n  \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n  \"leaf-4 Et1 -> rec-01\",\n  \"leaf-4 Et2 -> enc-01\"\n ],\n \"history\": []\n}"
+  },
+  {
+   "seq": 4,
+   "tool": "get_change_log",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-7542ce",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-7542ce\",\n \"window\": {\n  \"start\": \"2026-12-02T08:41:07Z\",\n  \"end\": \"2026-12-02T09:51:07Z\"\n },\n \"changes\": [\n  {\n   \"change_id\": \"CHG-4638\",\n   \"at\": \"2026-12-02T09:11:07Z\",\n   \"device\": \"leaf-1\",\n   \"user\": \"ops-kpatel\",\n   \"summary\": \"SNMP community and syslog server address updated\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 5,
+   "tool": "list_alarms",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-1d627f",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-1d627f\",\n \"window\": {\n  \"start\": \"2026-12-02T08:41:07Z\",\n  \"end\": \"2026-12-02T09:51:07Z\"\n },\n \"alarms\": [\n  {\n   \"at\": \"2026-12-02T08:55:07Z\",\n   \"severity\": \"warning\",\n   \"source\": \"spine-1\",\n   \"type\": \"environment\",\n   \"message\": \"PSU 2 input voltage low, running on PSU 1\"\n  },\n  {\n   \"at\": \"2026-12-02T09:37:35Z\",\n   \"severity\": \"minor\",\n   \"source\": \"gm-a\",\n   \"type\": \"timing\",\n   \"message\": \"grandmaster clock class 6 -> 7\"\n  },\n  {\n   \"at\": \"2026-12-02T09:41:27Z\",\n   \"severity\": \"major\",\n   \"source\": \"svc-10\",\n   \"type\": \"service\",\n   \"message\": \"svc-10 (PLAYOUT 1 video) packet loss above threshold at receiver monitor\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 6,
+   "tool": "get_ptp_status",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-63e40f",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-63e40f\",\n \"window\": {\n  \"start\": \"2026-12-02T08:41:07Z\",\n  \"end\": \"2026-12-02T09:51:07Z\"\n },\n \"domain\": 127,\n \"profile\": \"SMPTE ST 2059-2\",\n \"active_grandmaster\": {\n  \"id\": \"gm-a\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n  \"clock_class\": 7,\n  \"priority1\": 100,\n  \"time_source\": \"GNSS\"\n },\n \"backup_grandmaster\": {\n  \"id\": \"gm-b\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n  \"clock_class\": 6,\n  \"priority1\": 110,\n  \"time_source\": \"GNSS\"\n },\n \"events\": [\n  {\n   \"at\": \"2026-12-02T09:37:35Z\",\n   \"type\": \"clock_class_change\",\n   \"grandmaster\": \"gm-a\",\n   \"from\": 6,\n   \"to\": 7,\n   \"detail\": \"GNSS lock lost, grandmaster in holdover\"\n  },\n  {\n   \"at\": \"2026-12-02T09:39:30Z\",\n   \"type\": \"offset_excursion\",\n   \"port\": \"leaf-4\",\n   \"max_offset_ns\": 18600\n  }\n ],\n \"max_abs_offset_from_master_ns\": {\n  \"leaf-1\": 161,\n  \"leaf-2\": 260,\n  \"leaf-3\": 305,\n  \"leaf-4\": 18600\n }\n}"
+  }
+ ]
+}

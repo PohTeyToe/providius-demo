@@ -1,0 +1,117 @@
+{
+ "run_id": "v1:inc-05:q1:operator_full:r2",
+ "version": "v1",
+ "version_label": "v1 tools only",
+ "model_requested": "claude-sonnet-5-5",
+ "incident_id": "inc-05",
+ "family": "multicast_path",
+ "qid": "q1",
+ "question_kind": "public",
+ "question": "What changed before this service started reporting packet loss?",
+ "prompt": "Operator console. Selected service: svc-07 (REPLAY 2 video). Alarm: packet loss above threshold, raised 2026-12-01T16:48:39Z.\n\nQuestion: What changed before this service started reporting packet loss?",
+ "repeat": 2,
+ "role": "operator_full",
+ "tool_description_variant": "baseline",
+ "system_prompt_sha": "b1ed474db594",
+ "inputs_sha256": "ebd8b0590af20f293aa47374c2f659c6b8befc0332f4438eab2dcda77ad42f40",
+ "started_at": "2026-12-12T13:30:49+00:00",
+ "wall_ms": 10325,
+ "model": "claude-sonnet-5-5",
+ "mcp_status": [
+  "connected"
+ ],
+ "answer": "**The multicast path for svc-07 changed just before the loss started. No configuration change was logged.**\n\n- **16:48:11Z:** spine-1 logged a BGP withdrawal of route 10.20.2.0/24. That is the sender's subnet (replay-02 is 10.20.2.22).\n- **16:48:13Z:** PIM chose a new RPF neighbor, so group 239.20.1.7 moved from the leaf-2 Et49/1 → spine-1 path to leaf-2 Et50/1 → spine-2 Et2/1. The path log shows a 3.4 s forwarding gap during the switch. spine-2 now feeds both receivers (switcher-01 via leaf-3 and rec-01 via leaf-4).\n- **16:48:19Z:** loss began. The first hop with loss is leaf-2 Et50/1 → spine-2 Et2/1, with 3,726 packets lost (0.069%). The hops before and after it show 0 lost, and the service health shows 2,303 RTP sequence gaps. switcher-01 and rec-01 both report loss.\n- **16:48:39Z:** the alarm was raised.\n\n**Ruled out**\n- **Config changes:** the change log is empty for the window.\n- **PTP:** there were no events, both grandmasters are class 6, and offsets are small (at most 340 ns).\n- **Interface faults:** leaf-2 Et50/1 shows 0 CRC errors, 0 discards, 0 flaps and about 39% peak utilization.\n- **leaf-3 PSU alarm:** its 16:10Z warning came well before the loss, and no loss shows on leaf-3's hops.\n\n**What I couldn't determine:** why spine-1 withdrew the route, and why the new path drops packets even though its link looks clean. I didn't query spine-1 or spine-2 counters, so those are the next things to check. Look at spine-1's BGP session or route policy, and at spine-2's multicast handling of this group.\n\n```json\n{\n  \"cause_family\": \"multicast_path\",\n  \"affected_component\": \"239.20.1.7 (path moved from spine-1 to spine-2 after BGP withdrawal of 10.20.2.0/24 on spine-1)\",\n  \"cause_at\": \"2026-12-01T16:48:11Z\",\n  \"evidence\": [\"res-c2f4ea\", \"res-a6bbe5\", \"res-bcd53c\", \"res-c1e6b6\", \"res-c2260e\", \"res-e160cd\", \"res-1db025\"]\n}\n```",
+ "num_turns": 8,
+ "cli_is_error": false,
+ "cost_usd": 0.0297929,
+ "tool_uses_seen_by_cli": [
+  "mcp__bridge__get_service_health",
+  "mcp__bridge__get_packet_loss_summary",
+  "mcp__bridge__get_change_log",
+  "mcp__bridge__get_multicast_path",
+  "mcp__bridge__get_ptp_status",
+  "mcp__bridge__get_interface_counters",
+  "mcp__bridge__list_alarms"
+ ],
+ "tool_calls": [
+  {
+   "seq": 1,
+   "tool": "get_service_health",
+   "args": {
+    "service_id": "svc-07"
+   },
+   "role": "operator_full",
+   "result_id": "res-1db025",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-1db025\",\n \"services\": [\n  {\n   \"service_id\": \"svc-07\",\n   \"name\": \"REPLAY 2 video\",\n   \"essence\": \"ST 2110-20\",\n   \"group\": \"239.20.1.7\",\n   \"sender\": \"replay-02\",\n   \"receivers\": [\n    \"switcher-01\",\n    \"rec-01\"\n   ],\n   \"status\": \"degraded\",\n   \"since\": \"2026-12-01T16:48:19Z\",\n   \"rtp_seq_gaps\": 2303,\n   \"receivers_reporting_loss\": [\n    \"switcher-01\",\n    \"rec-01\"\n   ]\n  }\n ]\n}"
+  },
+  {
+   "seq": 2,
+   "tool": "get_packet_loss_summary",
+   "args": {
+    "service_id": "svc-07"
+   },
+   "role": "operator_full",
+   "result_id": "res-bcd53c",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-bcd53c\",\n \"service_id\": \"svc-07\",\n \"group\": \"239.20.1.7\",\n \"window\": {\n  \"start\": \"2026-12-01T15:48:19Z\",\n  \"end\": \"2026-12-01T16:58:19Z\"\n },\n \"hops\": [\n  {\n   \"hop\": 1,\n   \"link\": \"replay-02 -> leaf-2 Et2\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 2,\n   \"link\": \"leaf-2 Et50/1 -> spine-2 Et2/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 3726,\n   \"loss_pct\": 0.069,\n   \"first_loss_at\": \"2026-12-01T16:48:19Z\"\n  },\n  {\n   \"hop\": 3,\n   \"link\": \"spine-2 Et3/1 -> leaf-3 Et50/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 4,\n   \"link\": \"leaf-3 Et1 -> switcher-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 5,\n   \"link\": \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 6,\n   \"link\": \"leaf-4 Et1 -> rec-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  }\n ],\n \"first_hop_with_loss\": \"leaf-2 Et50/1 -> spine-2 Et2/1\",\n \"receiver_side\": null\n}"
+  },
+  {
+   "seq": 3,
+   "tool": "get_change_log",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-c1e6b6",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-c1e6b6\",\n \"window\": {\n  \"start\": \"2026-12-01T15:48:19Z\",\n  \"end\": \"2026-12-01T16:58:19Z\"\n },\n \"changes\": []\n}"
+  },
+  {
+   "seq": 4,
+   "tool": "get_multicast_path",
+   "args": {
+    "service_id": "svc-07"
+   },
+   "role": "operator_full",
+   "result_id": "res-c2f4ea",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-c2f4ea\",\n \"window\": {\n  \"start\": \"2026-12-01T15:48:19Z\",\n  \"end\": \"2026-12-01T16:58:19Z\"\n },\n \"group\": \"239.20.1.7\",\n \"service_id\": \"svc-07\",\n \"source\": \"10.20.2.22\",\n \"path\": [\n  \"replay-02 -> leaf-2 Et2\",\n  \"leaf-2 Et50/1 -> spine-2 Et2/1\",\n  \"spine-2 Et3/1 -> leaf-3 Et50/1\",\n  \"leaf-3 Et1 -> switcher-01\",\n  \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n  \"leaf-4 Et1 -> rec-01\"\n ],\n \"history\": [\n  {\n   \"at\": \"2026-12-01T16:48:13Z\",\n   \"event\": \"path_change\",\n   \"from_path\": [\n    \"replay-02 -> leaf-2 Et2\",\n    \"leaf-2 Et49/1 -> spine-1 Et2/1\",\n    \"spine-1 Et3/1 -> leaf-3 Et49/1\",\n    \"leaf-3 Et1 -> switcher-01\",\n    \"spine-1 Et4/1 -> leaf-4 Et49/1\",\n    \"leaf-4 Et1 -> rec-01\"\n   ],\n   \"to_path\": [\n    \"replay-02 -> leaf-2 Et2\",\n    \"leaf-2 Et50/1 -> spine-2 Et2/1\",\n    \"spine-2 Et3/1 -> leaf-3 Et50/1\",\n    \"leaf-3 Et1 -> switcher-01\",\n    \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n    \"leaf-4 Et1 -> rec-01\"\n   ],\n   \"reason\": \"PIM RPF neighbor changed after spine-1 BGP route withdrawal for 10.20.2.0/24\",\n   \"forwarding_gap_ms\": 3400\n  }\n ]\n}"
+  },
+  {
+   "seq": 5,
+   "tool": "get_ptp_status",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-c2260e",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-c2260e\",\n \"window\": {\n  \"start\": \"2026-12-01T15:48:19Z\",\n  \"end\": \"2026-12-01T16:58:19Z\"\n },\n \"domain\": 127,\n \"profile\": \"SMPTE ST 2059-2\",\n \"active_grandmaster\": {\n  \"id\": \"gm-a\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n  \"clock_class\": 6,\n  \"priority1\": 100,\n  \"time_source\": \"GNSS\"\n },\n \"backup_grandmaster\": {\n  \"id\": \"gm-b\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n  \"clock_class\": 6,\n  \"priority1\": 110,\n  \"time_source\": \"GNSS\"\n },\n \"events\": [],\n \"max_abs_offset_from_master_ns\": {\n  \"leaf-1\": 188,\n  \"leaf-2\": 129,\n  \"leaf-3\": 340,\n  \"leaf-4\": 243\n }\n}"
+  },
+  {
+   "seq": 6,
+   "tool": "get_interface_counters",
+   "args": {
+    "device": "leaf-2",
+    "interface": "Et50/1"
+   },
+   "role": "operator_full",
+   "result_id": "res-e160cd",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-e160cd\",\n \"device\": \"leaf-2\",\n \"window\": {\n  \"start\": \"2026-12-01T15:48:19Z\",\n  \"end\": \"2026-12-01T16:58:19Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et50/1\",\n   \"description\": \"uplink to spine-2 Et2/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-2 Et2/1\",\n   \"util_avg_pct\": 37.1,\n   \"util_peak_pct\": 39.2,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
+  },
+  {
+   "seq": 7,
+   "tool": "list_alarms",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-a6bbe5",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-a6bbe5\",\n \"window\": {\n  \"start\": \"2026-12-01T15:48:19Z\",\n  \"end\": \"2026-12-01T16:58:19Z\"\n },\n \"alarms\": [\n  {\n   \"at\": \"2026-12-01T16:10:19Z\",\n   \"severity\": \"warning\",\n   \"source\": \"leaf-3\",\n   \"type\": \"environment\",\n   \"message\": \"PSU 2 input voltage low, running on PSU 1\"\n  },\n  {\n   \"at\": \"2026-12-01T16:48:11Z\",\n   \"severity\": \"warning\",\n   \"source\": \"spine-1\",\n   \"type\": \"syslog\",\n   \"message\": \"%BGP-5-ADJCHANGE: route 10.20.2.0/24 withdrawn\"\n  },\n  {\n   \"at\": \"2026-12-01T16:48:39Z\",\n   \"severity\": \"major\",\n   \"source\": \"svc-07\",\n   \"type\": \"service\",\n   \"message\": \"svc-07 (REPLAY 2 video) packet loss above threshold at receiver monitor\"\n  }\n ]\n}"
+  }
+ ]
+}

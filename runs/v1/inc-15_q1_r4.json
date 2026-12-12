@@ -1,0 +1,92 @@
+{
+ "run_id": "v1:inc-15:q1:operator_full:r4",
+ "version": "v1",
+ "version_label": "v1 tools only",
+ "model_requested": "claude-sonnet-5-5",
+ "incident_id": "inc-15",
+ "family": "config_change",
+ "qid": "q1",
+ "question_kind": "public",
+ "question": "What changed before this service started reporting packet loss?",
+ "prompt": "Operator console. Selected service: svc-06 (REPLAY 1 video). Alarm: packet loss above threshold, raised 2026-12-02T18:04:10Z.\n\nQuestion: What changed before this service started reporting packet loss?",
+ "repeat": 4,
+ "role": "operator_full",
+ "tool_description_variant": "baseline",
+ "system_prompt_sha": "b1ed474db594",
+ "inputs_sha256": "0fc62e19fe2d5b97803742abe6f6a28a7380e9c1a92c680bbb5199fdb4d8da8e",
+ "started_at": "2026-12-12T13:34:21+00:00",
+ "wall_ms": 8767,
+ "model": "claude-sonnet-5-5",
+ "mcp_status": [
+  "connected"
+ ],
+ "answer": "A QoS change on leaf-3 was made about 6 minutes before the loss started. It is the likely cause.\n\n- **Change:** CHG-4471 was made by ops-jdoe on leaf-3 at 17:59:54Z. It edited the MEDIA-IN QoS policy and moved DSCP 34 from queue 5 to queue 1 (best effort). DSCP 34 is presumably the marking on this video traffic, so the traffic now shares the best-effort queue.\n- **Where the loss starts:** The first hop with loss is spine-1 Et3/1 to leaf-3 Et49/1. Loss there is 1.8% (97,200 of 5,400,000 packets), starting at 18:03:50Z. Every other hop, including leaf-3's outputs to switcher-01 and mv-01, shows 0 loss. Both receivers report loss, which fits a problem on that one shared path.\n- **Other causes ruled out:**\n  - The multicast path has no changes and no history of changes.\n  - PTP shows no events. The grandmasters are unchanged, and the worst offset is 343 ns.\n\nI didn't pull interface counters for leaf-3, so I haven't seen congestion or discards on Et49/1. The link between the change and the loss is based on timing and on where the loss starts. Reverting CHG-4471, or putting DSCP 34 back on queue 5, should confirm it.\n\n```json\n{\n  \"cause_family\": \"config_change\",\n  \"affected_component\": \"leaf-3\",\n  \"cause_at\": \"2026-12-02T17:59:54Z\",\n  \"evidence\": [\"res-76ae10\", \"res-4d80c3\", \"res-84e3e4\", \"res-736b3a\", \"res-1c13b0\"]\n}\n```",
+ "num_turns": 6,
+ "cli_is_error": false,
+ "cost_usd": 0.0209383,
+ "tool_uses_seen_by_cli": [
+  "mcp__bridge__get_service_health",
+  "mcp__bridge__get_packet_loss_summary",
+  "mcp__bridge__get_change_log",
+  "mcp__bridge__get_multicast_path",
+  "mcp__bridge__get_ptp_status"
+ ],
+ "tool_calls": [
+  {
+   "seq": 1,
+   "tool": "get_service_health",
+   "args": {
+    "service_id": "svc-06"
+   },
+   "role": "operator_full",
+   "result_id": "res-1c13b0",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-1c13b0\",\n \"services\": [\n  {\n   \"service_id\": \"svc-06\",\n   \"name\": \"REPLAY 1 video\",\n   \"essence\": \"ST 2110-20\",\n   \"group\": \"239.20.1.6\",\n   \"sender\": \"replay-01\",\n   \"receivers\": [\n    \"switcher-01\",\n    \"mv-01\"\n   ],\n   \"status\": \"degraded\",\n   \"since\": \"2026-12-02T18:03:50Z\",\n   \"rtp_seq_gaps\": 132,\n   \"receivers_reporting_loss\": [\n    \"switcher-01\",\n    \"mv-01\"\n   ]\n  }\n ]\n}"
+  },
+  {
+   "seq": 2,
+   "tool": "get_packet_loss_summary",
+   "args": {
+    "service_id": "svc-06"
+   },
+   "role": "operator_full",
+   "result_id": "res-4d80c3",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-4d80c3\",\n \"service_id\": \"svc-06\",\n \"group\": \"239.20.1.6\",\n \"window\": {\n  \"start\": \"2026-12-02T17:03:50Z\",\n  \"end\": \"2026-12-02T18:13:50Z\"\n },\n \"hops\": [\n  {\n   \"hop\": 1,\n   \"link\": \"replay-01 -> leaf-2 Et1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 2,\n   \"link\": \"leaf-2 Et49/1 -> spine-1 Et2/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 3,\n   \"link\": \"spine-1 Et3/1 -> leaf-3 Et49/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 97200,\n   \"loss_pct\": 1.8,\n   \"first_loss_at\": \"2026-12-02T18:03:50Z\"\n  },\n  {\n   \"hop\": 4,\n   \"link\": \"leaf-3 Et1 -> switcher-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 5,\n   \"link\": \"leaf-3 Et2 -> mv-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  }\n ],\n \"first_hop_with_loss\": \"spine-1 Et3/1 -> leaf-3 Et49/1\",\n \"receiver_side\": null\n}"
+  },
+  {
+   "seq": 3,
+   "tool": "get_change_log",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-76ae10",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-76ae10\",\n \"window\": {\n  \"start\": \"2026-12-02T17:03:50Z\",\n  \"end\": \"2026-12-02T18:13:50Z\"\n },\n \"changes\": [\n  {\n   \"change_id\": \"CHG-4471\",\n   \"at\": \"2026-12-02T17:59:54Z\",\n   \"device\": \"leaf-3\",\n   \"user\": \"ops-jdoe\",\n   \"summary\": \"QoS policy MEDIA-IN edited: DSCP 34 moved from queue 5 to queue 1 (best effort)\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 4,
+   "tool": "get_multicast_path",
+   "args": {
+    "service_id": "svc-06"
+   },
+   "role": "operator_full",
+   "result_id": "res-84e3e4",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-84e3e4\",\n \"window\": {\n  \"start\": \"2026-12-02T17:03:50Z\",\n  \"end\": \"2026-12-02T18:13:50Z\"\n },\n \"group\": \"239.20.1.6\",\n \"service_id\": \"svc-06\",\n \"source\": \"10.20.2.21\",\n \"path\": [\n  \"replay-01 -> leaf-2 Et1\",\n  \"leaf-2 Et49/1 -> spine-1 Et2/1\",\n  \"spine-1 Et3/1 -> leaf-3 Et49/1\",\n  \"leaf-3 Et1 -> switcher-01\",\n  \"leaf-3 Et2 -> mv-01\"\n ],\n \"history\": []\n}"
+  },
+  {
+   "seq": 5,
+   "tool": "get_ptp_status",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-736b3a",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-736b3a\",\n \"window\": {\n  \"start\": \"2026-12-02T17:03:50Z\",\n  \"end\": \"2026-12-02T18:13:50Z\"\n },\n \"domain\": 127,\n \"profile\": \"SMPTE ST 2059-2\",\n \"active_grandmaster\": {\n  \"id\": \"gm-a\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n  \"clock_class\": 6,\n  \"priority1\": 100,\n  \"time_source\": \"GNSS\"\n },\n \"backup_grandmaster\": {\n  \"id\": \"gm-b\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n  \"clock_class\": 6,\n  \"priority1\": 110,\n  \"time_source\": \"GNSS\"\n },\n \"events\": [],\n \"max_abs_offset_from_master_ns\": {\n  \"leaf-1\": 343,\n  \"leaf-2\": 148,\n  \"leaf-3\": 178,\n  \"leaf-4\": 261\n }\n}"
+  }
+ ]
+}

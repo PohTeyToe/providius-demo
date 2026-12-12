@@ -9,3 +9,4 @@ __pycache__/
 .vercel
 grades/
 .playwright-cli/
+BRIEF.md

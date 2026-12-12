@@ -1,0 +1,103 @@
+{
+ "run_id": "v1:inc-15:q2:operator_full:r2",
+ "version": "v1",
+ "version_label": "v1 tools only",
+ "model_requested": "claude-sonnet-5-5",
+ "incident_id": "inc-15",
+ "family": "config_change",
+ "qid": "q2",
+ "question_kind": "paraphrase",
+ "question": "Something broke REPLAY 1 video around 18:03 UTC. Walk me through what changed before the loss began.",
+ "prompt": "Operator console. Selected service: svc-06 (REPLAY 1 video). Alarm: packet loss above threshold, raised 2026-12-02T18:04:10Z.\n\nQuestion: Something broke REPLAY 1 video around 18:03 UTC. Walk me through what changed before the loss began.",
+ "repeat": 2,
+ "role": "operator_full",
+ "tool_description_variant": "baseline",
+ "system_prompt_sha": "b1ed474db594",
+ "inputs_sha256": "bced5fd862d955832476d296fed0cffbbc5d8c96df77dc8e838c890e2ab1420e",
+ "started_at": "2026-12-12T13:34:30+00:00",
+ "wall_ms": 10698,
+ "model": "claude-sonnet-5-5",
+ "mcp_status": [
+  "connected"
+ ],
+ "answer": "**Cause: a QoS policy edit on leaf-3 at 17:59:54Z (CHG-4471), about 4 minutes before the loss started.**\n\nTimeline (UTC, 2026-12-02):\n- **17:59:54:** ops-jdoe edited the QoS policy MEDIA-IN on leaf-3 (CHG-4471). DSCP 34 was moved from queue 5 to queue 1, which is best effort. The leaf-3 syslog at 17:59:55 confirms a config session by the same user.\n- **18:03:50:** svc-06 went degraded. The first loss is on the hop spine-1 Et3/1 → leaf-3 Et49/1, with 97,200 of 5.4M packets lost (1.8%). The service has 132 RTP sequence gaps, and both receivers (switcher-01 and mv-01) report loss.\n- **18:04:10:** the major packet-loss alarm was raised.\n\nWhat I ruled out:\n- **Upstream hops:** replay-01 → leaf-2 and leaf-2 → spine-1 show zero loss. The loss starts at the leaf-3 ingress.\n- **Local receiver links:** leaf-3 → switcher-01 and leaf-3 → mv-01 show no loss of their own. Both receivers see loss that originates upstream of them.\n- **Multicast path:** there are no path changes, prunes or joins.\n- **PTP:** there are no events. gm-a is still the active grandmaster, and the worst offset is 343 ns.\n- **Unrelated alarm:** spine-2 has a PSU 2 low-voltage warning at 17:28. It is not on this service's path and is earlier than the loss.\n\nI didn't pull interface counters, so I haven't confirmed queue drops or congestion on leaf-3 Et49/1. The fit is circumstantial but strong: the only change in the window is on the device where the loss begins, and it demoted media traffic to best effort. A good next step is to check leaf-3 output discards by queue. Reverting DSCP 34 to queue 5 should confirm the cause.\n\n```json\n{\n  \"cause_family\": \"config_change\",\n  \"affected_component\": \"leaf-3\",\n  \"cause_at\": \"2026-12-02T17:59:54Z\",\n  \"evidence\": [\"res-ffe228\", \"res-5e0d77\", \"res-5142d8\", \"res-34178b\", \"res-0a0155\", \"res-a3ba99\"]\n}\n```",
+ "num_turns": 7,
+ "cli_is_error": false,
+ "cost_usd": 0.024674,
+ "tool_uses_seen_by_cli": [
+  "mcp__bridge__get_service_health",
+  "mcp__bridge__get_packet_loss_summary",
+  "mcp__bridge__get_change_log",
+  "mcp__bridge__get_multicast_path",
+  "mcp__bridge__get_ptp_status",
+  "mcp__bridge__list_alarms"
+ ],
+ "tool_calls": [
+  {
+   "seq": 1,
+   "tool": "get_service_health",
+   "args": {
+    "service_id": "svc-06"
+   },
+   "role": "operator_full",
+   "result_id": "res-a3ba99",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-a3ba99\",\n \"services\": [\n  {\n   \"service_id\": \"svc-06\",\n   \"name\": \"REPLAY 1 video\",\n   \"essence\": \"ST 2110-20\",\n   \"group\": \"239.20.1.6\",\n   \"sender\": \"replay-01\",\n   \"receivers\": [\n    \"switcher-01\",\n    \"mv-01\"\n   ],\n   \"status\": \"degraded\",\n   \"since\": \"2026-12-02T18:03:50Z\",\n   \"rtp_seq_gaps\": 132,\n   \"receivers_reporting_loss\": [\n    \"switcher-01\",\n    \"mv-01\"\n   ]\n  }\n ]\n}"
+  },
+  {
+   "seq": 2,
+   "tool": "get_packet_loss_summary",
+   "args": {
+    "service_id": "svc-06"
+   },
+   "role": "operator_full",
+   "result_id": "res-5e0d77",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-5e0d77\",\n \"service_id\": \"svc-06\",\n \"group\": \"239.20.1.6\",\n \"window\": {\n  \"start\": \"2026-12-02T17:03:50Z\",\n  \"end\": \"2026-12-02T18:13:50Z\"\n },\n \"hops\": [\n  {\n   \"hop\": 1,\n   \"link\": \"replay-01 -> leaf-2 Et1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 2,\n   \"link\": \"leaf-2 Et49/1 -> spine-1 Et2/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 3,\n   \"link\": \"spine-1 Et3/1 -> leaf-3 Et49/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 97200,\n   \"loss_pct\": 1.8,\n   \"first_loss_at\": \"2026-12-02T18:03:50Z\"\n  },\n  {\n   \"hop\": 4,\n   \"link\": \"leaf-3 Et1 -> switcher-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 5,\n   \"link\": \"leaf-3 Et2 -> mv-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  }\n ],\n \"first_hop_with_loss\": \"spine-1 Et3/1 -> leaf-3 Et49/1\",\n \"receiver_side\": null\n}"
+  },
+  {
+   "seq": 3,
+   "tool": "get_change_log",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-ffe228",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-ffe228\",\n \"window\": {\n  \"start\": \"2026-12-02T17:03:50Z\",\n  \"end\": \"2026-12-02T18:13:50Z\"\n },\n \"changes\": [\n  {\n   \"change_id\": \"CHG-4471\",\n   \"at\": \"2026-12-02T17:59:54Z\",\n   \"device\": \"leaf-3\",\n   \"user\": \"ops-jdoe\",\n   \"summary\": \"QoS policy MEDIA-IN edited: DSCP 34 moved from queue 5 to queue 1 (best effort)\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 4,
+   "tool": "get_multicast_path",
+   "args": {
+    "service_id": "svc-06"
+   },
+   "role": "operator_full",
+   "result_id": "res-34178b",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-34178b\",\n \"window\": {\n  \"start\": \"2026-12-02T17:03:50Z\",\n  \"end\": \"2026-12-02T18:13:50Z\"\n },\n \"group\": \"239.20.1.6\",\n \"service_id\": \"svc-06\",\n \"source\": \"10.20.2.21\",\n \"path\": [\n  \"replay-01 -> leaf-2 Et1\",\n  \"leaf-2 Et49/1 -> spine-1 Et2/1\",\n  \"spine-1 Et3/1 -> leaf-3 Et49/1\",\n  \"leaf-3 Et1 -> switcher-01\",\n  \"leaf-3 Et2 -> mv-01\"\n ],\n \"history\": []\n}"
+  },
+  {
+   "seq": 5,
+   "tool": "get_ptp_status",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-0a0155",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-0a0155\",\n \"window\": {\n  \"start\": \"2026-12-02T17:03:50Z\",\n  \"end\": \"2026-12-02T18:13:50Z\"\n },\n \"domain\": 127,\n \"profile\": \"SMPTE ST 2059-2\",\n \"active_grandmaster\": {\n  \"id\": \"gm-a\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n  \"clock_class\": 6,\n  \"priority1\": 100,\n  \"time_source\": \"GNSS\"\n },\n \"backup_grandmaster\": {\n  \"id\": \"gm-b\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n  \"clock_class\": 6,\n  \"priority1\": 110,\n  \"time_source\": \"GNSS\"\n },\n \"events\": [],\n \"max_abs_offset_from_master_ns\": {\n  \"leaf-1\": 343,\n  \"leaf-2\": 148,\n  \"leaf-3\": 178,\n  \"leaf-4\": 261\n }\n}"
+  },
+  {
+   "seq": 6,
+   "tool": "list_alarms",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-5142d8",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-5142d8\",\n \"window\": {\n  \"start\": \"2026-12-02T17:03:50Z\",\n  \"end\": \"2026-12-02T18:13:50Z\"\n },\n \"alarms\": [\n  {\n   \"at\": \"2026-12-02T17:28:50Z\",\n   \"severity\": \"warning\",\n   \"source\": \"spine-2\",\n   \"type\": \"environment\",\n   \"message\": \"PSU 2 input voltage low, running on PSU 1\"\n  },\n  {\n   \"at\": \"2026-12-02T17:59:55Z\",\n   \"severity\": \"info\",\n   \"source\": \"leaf-3\",\n   \"type\": \"syslog\",\n   \"message\": \"%SYS-5-CONFIG_I: Configured from session by ops-jdoe\"\n  },\n  {\n   \"at\": \"2026-12-02T18:04:10Z\",\n   \"severity\": \"major\",\n   \"source\": \"svc-06\",\n   \"type\": \"service\",\n   \"message\": \"svc-06 (REPLAY 1 video) packet loss above threshold at receiver monitor\"\n  }\n ]\n}"
+  }
+ ]
+}

@@ -62,6 +62,9 @@ VERSIONS = {
     "v2-desc": {"label": "v2 + vaguer get_ptp_status description", "system": V2, "model": "claude-sonnet-5-5", "desc": "vague"},
     "v2-opus": {"label": "v2 on claude-opus-5-5", "system": V2, "model": "claude-opus-5-5", "desc": "baseline"},
     "v3": {"label": "v3 label agrees with prose", "system": V3, "model": "claude-sonnet-5-5", "desc": "baseline"},
+    # Added after v2-desc moved nothing: v2's skill names get_ptp_status, so its description could not matter there.
+    # v1 never names a tool, so the same description edit is run on v1, PTP incidents only.
+    "v1-desc": {"label": "v1 + vaguer get_ptp_status description", "system": V1, "model": "claude-sonnet-5-5", "desc": "vague"},
 }
 
 

@@ -1,0 +1,103 @@
+{
+ "run_id": "v2-desc:inc-06:q1:operator_full:r4",
+ "version": "v2-desc",
+ "version_label": "v2 + vaguer get_ptp_status description",
+ "model_requested": "claude-sonnet-5-5",
+ "incident_id": "inc-06",
+ "family": "multicast_path",
+ "qid": "q1",
+ "question_kind": "public",
+ "question": "What changed before this service started reporting packet loss?",
+ "prompt": "Operator console. Selected service: svc-10 (PLAYOUT 1 video). Alarm: packet loss above threshold, raised 2026-12-02T21:08:15Z.\n\nQuestion: What changed before this service started reporting packet loss?",
+ "repeat": 4,
+ "role": "operator_full",
+ "tool_description_variant": "vague",
+ "system_prompt_sha": "d534e2ff71f3",
+ "inputs_sha256": "2b927864f1f331e18e9f0de89831b23a466926cb32747c386dd0187d40101876",
+ "started_at": "2026-12-12T13:40:36+00:00",
+ "wall_ms": 14784,
+ "model": "claude-sonnet-5-5",
+ "mcp_status": [
+  "connected"
+ ],
+ "answer": "**What changed:** At 2026-12-02T21:07:51Z, the IGMP querier on leaf-4 (Vlan 400) changed from 10.20.4.1 to 10.20.4.2 (syslog [res-ff8aeb]). Leaf-4 then pruned group 239.20.1.10 until its receivers re-joined. The forwarding gap was 4100 ms [res-c89c07]. rec-01 and enc-01 re-joined at 21:07:55Z [res-c89c07].\n\n**Evidence**\n- svc-10 has been degraded since 21:07:55Z, with 777 RTP sequence gaps. Both receivers, rec-01 and enc-01, report loss [res-c0a334].\n- The first hop with loss is spine-2 Et4/1 → leaf-4 Et50/1. Loss there starts at 21:07:55Z. The hops before it (playout-01 → leaf-2 → spine-2) show 0 lost, and so do the leaf-4 hops to the receivers [res-6c5845]. This places the problem at leaf-4's multicast handling, not at the sender or upstream.\n- The alarm was raised at 21:08:15Z [res-ff8aeb]. That is after the prune, so the prune is the earlier event.\n\n**Ruled out or not relevant**\n- PTP: there were no events in the window. The maximum offsets were 263–314 ns [res-5a3fa8].\n- Change log: the only change was CHG-4624 on leaf-2, a description update on spare port Et12, made at 21:15:55Z [res-f00e2a]. It came after the loss started and is not on the path, so it is not the cause.\n\n**Not checked:** I did not pull interface counters (CRC errors, discards) for leaf-4 or spine-2. The packet-loss timing matches the prune closely, but I haven't excluded a link error on leaf-4 Et50/1.\n\n**Not established:** The evidence doesn't show why the querier changed. The change log has no entry for it, so it may have been a different device taking over as querier.\n\n```json\n{\n  \"cause_family\": \"multicast_path\",\n  \"affected_component\": \"leaf-4 (IGMP querier on Vlan 400, group 239.20.1.10)\",\n  \"cause_at\": \"2026-12-02T21:07:51Z\",\n  \"evidence\": [\"res-c0a334\", \"res-ff8aeb\", \"res-c89c07\", \"res-6c5845\", \"res-5a3fa8\", \"res-f00e2a\"]\n}\n```",
+ "num_turns": 7,
+ "cli_is_error": false,
+ "cost_usd": 0.0259851,
+ "tool_uses_seen_by_cli": [
+  "mcp__bridge__get_service_health",
+  "mcp__bridge__list_alarms",
+  "mcp__bridge__get_multicast_path",
+  "mcp__bridge__get_ptp_status",
+  "mcp__bridge__get_packet_loss_summary",
+  "mcp__bridge__get_change_log"
+ ],
+ "tool_calls": [
+  {
+   "seq": 1,
+   "tool": "get_service_health",
+   "args": {
+    "service_id": "svc-10"
+   },
+   "role": "operator_full",
+   "result_id": "res-c0a334",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-c0a334\",\n \"services\": [\n  {\n   \"service_id\": \"svc-10\",\n   \"name\": \"PLAYOUT 1 video\",\n   \"essence\": \"ST 2110-20\",\n   \"group\": \"239.20.1.10\",\n   \"sender\": \"playout-01\",\n   \"receivers\": [\n    \"rec-01\",\n    \"enc-01\"\n   ],\n   \"status\": \"degraded\",\n   \"since\": \"2026-12-02T21:07:55Z\",\n   \"rtp_seq_gaps\": 777,\n   \"receivers_reporting_loss\": [\n    \"rec-01\",\n    \"enc-01\"\n   ]\n  }\n ]\n}"
+  },
+  {
+   "seq": 2,
+   "tool": "list_alarms",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-ff8aeb",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-ff8aeb\",\n \"window\": {\n  \"start\": \"2026-12-02T20:07:55Z\",\n  \"end\": \"2026-12-02T21:17:55Z\"\n },\n \"alarms\": [\n  {\n   \"at\": \"2026-12-02T21:07:51Z\",\n   \"severity\": \"warning\",\n   \"source\": \"leaf-4\",\n   \"type\": \"syslog\",\n   \"message\": \"%IGMP-5-QUERIER_CHANGE: Vlan 400 querier changed to 10.20.4.2\"\n  },\n  {\n   \"at\": \"2026-12-02T21:08:15Z\",\n   \"severity\": \"major\",\n   \"source\": \"svc-10\",\n   \"type\": \"service\",\n   \"message\": \"svc-10 (PLAYOUT 1 video) packet loss above threshold at receiver monitor\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 3,
+   "tool": "get_multicast_path",
+   "args": {
+    "service_id": "svc-10"
+   },
+   "role": "operator_full",
+   "result_id": "res-c89c07",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-c89c07\",\n \"window\": {\n  \"start\": \"2026-12-02T20:07:55Z\",\n  \"end\": \"2026-12-02T21:17:55Z\"\n },\n \"group\": \"239.20.1.10\",\n \"service_id\": \"svc-10\",\n \"source\": \"10.20.2.24\",\n \"path\": [\n  \"playout-01 -> leaf-2 Et4\",\n  \"leaf-2 Et50/1 -> spine-2 Et2/1\",\n  \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n  \"leaf-4 Et1 -> rec-01\",\n  \"leaf-4 Et2 -> enc-01\"\n ],\n \"history\": [\n  {\n   \"at\": \"2026-12-02T21:07:51Z\",\n   \"event\": \"igmp_prune\",\n   \"device\": \"leaf-4\",\n   \"reason\": \"IGMP querier on leaf-4 changed from 10.20.4.1 to 10.20.4.2; group pruned until receivers re-joined\",\n   \"forwarding_gap_ms\": 4100\n  },\n  {\n   \"at\": \"2026-12-02T21:07:55Z\",\n   \"event\": \"igmp_join\",\n   \"device\": \"leaf-4\",\n   \"reason\": \"receivers rec-01 and enc-01 re-joined\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 4,
+   "tool": "get_ptp_status",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-5a3fa8",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-5a3fa8\",\n \"window\": {\n  \"start\": \"2026-12-02T20:07:55Z\",\n  \"end\": \"2026-12-02T21:17:55Z\"\n },\n \"domain\": 127,\n \"profile\": \"SMPTE ST 2059-2\",\n \"active_grandmaster\": {\n  \"id\": \"gm-a\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n  \"clock_class\": 6,\n  \"priority1\": 100,\n  \"time_source\": \"GNSS\"\n },\n \"backup_grandmaster\": {\n  \"id\": \"gm-b\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n  \"clock_class\": 6,\n  \"priority1\": 110,\n  \"time_source\": \"GNSS\"\n },\n \"events\": [],\n \"max_abs_offset_from_master_ns\": {\n  \"leaf-1\": 301,\n  \"leaf-2\": 286,\n  \"leaf-3\": 263,\n  \"leaf-4\": 314\n }\n}"
+  },
+  {
+   "seq": 5,
+   "tool": "get_packet_loss_summary",
+   "args": {
+    "service_id": "svc-10"
+   },
+   "role": "operator_full",
+   "result_id": "res-6c5845",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-6c5845\",\n \"service_id\": \"svc-10\",\n \"group\": \"239.20.1.10\",\n \"window\": {\n  \"start\": \"2026-12-02T20:07:55Z\",\n  \"end\": \"2026-12-02T21:17:55Z\"\n },\n \"hops\": [\n  {\n   \"hop\": 1,\n   \"link\": \"playout-01 -> leaf-2 Et4\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 2,\n   \"link\": \"leaf-2 Et50/1 -> spine-2 Et2/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 3,\n   \"link\": \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 5346,\n   \"loss_pct\": 0.099,\n   \"first_loss_at\": \"2026-12-02T21:07:55Z\"\n  },\n  {\n   \"hop\": 4,\n   \"link\": \"leaf-4 Et1 -> rec-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 5,\n   \"link\": \"leaf-4 Et2 -> enc-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  }\n ],\n \"first_hop_with_loss\": \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n \"receiver_side\": null\n}"
+  },
+  {
+   "seq": 6,
+   "tool": "get_change_log",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-f00e2a",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-f00e2a\",\n \"window\": {\n  \"start\": \"2026-12-02T20:07:55Z\",\n  \"end\": \"2026-12-02T21:17:55Z\"\n },\n \"changes\": [\n  {\n   \"change_id\": \"CHG-4624\",\n   \"at\": \"2026-12-02T21:15:55Z\",\n   \"device\": \"leaf-2\",\n   \"user\": \"ops-mlee\",\n   \"summary\": \"interface description updated on Et12 (spare port)\"\n  }\n ]\n}"
+  }
+ ]
+}

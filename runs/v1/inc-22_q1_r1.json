@@ -1,0 +1,92 @@
+{
+ "run_id": "v1:inc-22:q1:operator_full:r1",
+ "version": "v1",
+ "version_label": "v1 tools only",
+ "model_requested": "claude-sonnet-5-5",
+ "incident_id": "inc-22",
+ "family": "no_change",
+ "qid": "q1",
+ "question_kind": "public",
+ "question": "What changed before this service started reporting packet loss?",
+ "prompt": "Operator console. Selected service: svc-02 (CAM 1 audio). Alarm: packet loss above threshold, raised 2026-12-04T08:12:39Z.\n\nQuestion: What changed before this service started reporting packet loss?",
+ "repeat": 1,
+ "role": "operator_full",
+ "tool_description_variant": "baseline",
+ "system_prompt_sha": "b1ed474db594",
+ "inputs_sha256": "b376405608ebf3e9c5fdd12147bb21ec83fe08e873910d15fd7f38eba84ab51f",
+ "started_at": "2026-12-12T13:36:47+00:00",
+ "wall_ms": 9413,
+ "model": "claude-sonnet-5-5",
+ "mcp_status": [
+  "connected"
+ ],
+ "answer": "**Nothing changed before the loss started.** The loss began at 08:12:19Z, and I found no change, fault or path event before that time.\n\n- **Config changes:** The only change in the window is CHG-4632 on leaf-3. It is a description edit on Et12, a spare port, made by ops-mlee at 08:19:19Z. That is about 7 minutes after the loss began, and the port isn't on this service's path, so it isn't the cause.\n- **Multicast path:** The path for 239.20.2.1 has no history of changes, prunes or joins. It runs cam-01, leaf-1, spine-1, then leaf-3 to switcher-01 and leaf-4 to rec-01.\n- **PTP timing:** There were no grandmaster or clock-class events. gm-a stayed active, and the worst offset from master was 267 ns, on leaf-3.\n- **Network hops:** All six hops show 0 lost out of 48,000 expected packets.\n- **Receivers:** Only switcher-01 reports loss, with 398 packets dropped at the receiver. It has 2 RTP sequence gaps, and the first drop was at 08:12:19Z. rec-01, fed from the same stream through leaf-4, is clean.\n\nThe loss shows up only at one receiver, and the network upstream of it is clean. That points to something local to switcher-01, such as its receive side or its buffer. I didn't check switcher-01's own health or the interface counters on leaf-3 Et1, so I can't confirm that.\n\n```json\n{\n  \"cause_family\": \"no_change\",\n  \"affected_component\": \"none\",\n  \"cause_at\": null,\n  \"evidence\": [\"res-179045\", \"res-88ce0c\", \"res-c6b47d\", \"res-e039d1\", \"res-433b21\"]\n}\n```",
+ "num_turns": 6,
+ "cli_is_error": false,
+ "cost_usd": 0.0225285,
+ "tool_uses_seen_by_cli": [
+  "mcp__bridge__get_service_health",
+  "mcp__bridge__get_packet_loss_summary",
+  "mcp__bridge__get_change_log",
+  "mcp__bridge__get_multicast_path",
+  "mcp__bridge__get_ptp_status"
+ ],
+ "tool_calls": [
+  {
+   "seq": 1,
+   "tool": "get_service_health",
+   "args": {
+    "service_id": "svc-02"
+   },
+   "role": "operator_full",
+   "result_id": "res-179045",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-179045\",\n \"services\": [\n  {\n   \"service_id\": \"svc-02\",\n   \"name\": \"CAM 1 audio\",\n   \"essence\": \"ST 2110-30\",\n   \"group\": \"239.20.2.1\",\n   \"sender\": \"cam-01\",\n   \"receivers\": [\n    \"switcher-01\",\n    \"rec-01\"\n   ],\n   \"status\": \"degraded\",\n   \"since\": \"2026-12-04T08:12:19Z\",\n   \"rtp_seq_gaps\": 2,\n   \"receivers_reporting_loss\": [\n    \"switcher-01\"\n   ]\n  }\n ]\n}"
+  },
+  {
+   "seq": 2,
+   "tool": "get_packet_loss_summary",
+   "args": {
+    "service_id": "svc-02"
+   },
+   "role": "operator_full",
+   "result_id": "res-88ce0c",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-88ce0c\",\n \"service_id\": \"svc-02\",\n \"group\": \"239.20.2.1\",\n \"window\": {\n  \"start\": \"2026-12-04T07:12:19Z\",\n  \"end\": \"2026-12-04T08:22:19Z\"\n },\n \"hops\": [\n  {\n   \"hop\": 1,\n   \"link\": \"cam-01 -> leaf-1 Et1\",\n   \"packets_expected\": 48000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 2,\n   \"link\": \"leaf-1 Et49/1 -> spine-1 Et1/1\",\n   \"packets_expected\": 48000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 3,\n   \"link\": \"spine-1 Et3/1 -> leaf-3 Et49/1\",\n   \"packets_expected\": 48000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 4,\n   \"link\": \"leaf-3 Et1 -> switcher-01\",\n   \"packets_expected\": 48000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 5,\n   \"link\": \"spine-1 Et4/1 -> leaf-4 Et49/1\",\n   \"packets_expected\": 48000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 6,\n   \"link\": \"leaf-4 Et1 -> rec-01\",\n   \"packets_expected\": 48000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  }\n ],\n \"first_hop_with_loss\": null,\n \"receiver_side\": {\n  \"receivers_reporting\": [\n   \"switcher-01\"\n  ],\n  \"note\": \"all network hops clean; one receiver monitor reported a short loss burst\",\n  \"packets_dropped_at_receiver\": 398,\n  \"first_drop_at\": \"2026-12-04T08:12:19Z\"\n }\n}"
+  },
+  {
+   "seq": 3,
+   "tool": "get_change_log",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-c6b47d",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-c6b47d\",\n \"window\": {\n  \"start\": \"2026-12-04T07:12:19Z\",\n  \"end\": \"2026-12-04T08:22:19Z\"\n },\n \"changes\": [\n  {\n   \"change_id\": \"CHG-4632\",\n   \"at\": \"2026-12-04T08:19:19Z\",\n   \"device\": \"leaf-3\",\n   \"user\": \"ops-mlee\",\n   \"summary\": \"interface description updated on Et12 (spare port)\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 4,
+   "tool": "get_multicast_path",
+   "args": {
+    "service_id": "svc-02"
+   },
+   "role": "operator_full",
+   "result_id": "res-e039d1",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-e039d1\",\n \"window\": {\n  \"start\": \"2026-12-04T07:12:19Z\",\n  \"end\": \"2026-12-04T08:22:19Z\"\n },\n \"group\": \"239.20.2.1\",\n \"service_id\": \"svc-02\",\n \"source\": \"10.20.1.11\",\n \"path\": [\n  \"cam-01 -> leaf-1 Et1\",\n  \"leaf-1 Et49/1 -> spine-1 Et1/1\",\n  \"spine-1 Et3/1 -> leaf-3 Et49/1\",\n  \"leaf-3 Et1 -> switcher-01\",\n  \"spine-1 Et4/1 -> leaf-4 Et49/1\",\n  \"leaf-4 Et1 -> rec-01\"\n ],\n \"history\": []\n}"
+  },
+  {
+   "seq": 5,
+   "tool": "get_ptp_status",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-433b21",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-433b21\",\n \"window\": {\n  \"start\": \"2026-12-04T07:12:19Z\",\n  \"end\": \"2026-12-04T08:22:19Z\"\n },\n \"domain\": 127,\n \"profile\": \"SMPTE ST 2059-2\",\n \"active_grandmaster\": {\n  \"id\": \"gm-a\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n  \"clock_class\": 6,\n  \"priority1\": 100,\n  \"time_source\": \"GNSS\"\n },\n \"backup_grandmaster\": {\n  \"id\": \"gm-b\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n  \"clock_class\": 6,\n  \"priority1\": 110,\n  \"time_source\": \"GNSS\"\n },\n \"events\": [],\n \"max_abs_offset_from_master_ns\": {\n  \"leaf-1\": 90,\n  \"leaf-2\": 239,\n  \"leaf-3\": 267,\n  \"leaf-4\": 195\n }\n}"
+  }
+ ]
+}

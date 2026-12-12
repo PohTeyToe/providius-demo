@@ -1,0 +1,118 @@
+{
+ "run_id": "v1:inc-08:q1:operator_no_packet:r5",
+ "version": "v1",
+ "version_label": "v1 tools only",
+ "model_requested": "claude-sonnet-5-5",
+ "incident_id": "inc-08",
+ "family": "crc_errors",
+ "qid": "q1",
+ "question_kind": "public",
+ "question": "What changed before this service started reporting packet loss?",
+ "prompt": "Operator console. Selected service: svc-07 (REPLAY 2 video). Alarm: packet loss above threshold, raised 2026-12-02T13:15:42Z.\n\nQuestion: What changed before this service started reporting packet loss?",
+ "repeat": 5,
+ "role": "operator_no_packet",
+ "tool_description_variant": "baseline",
+ "system_prompt_sha": "b1ed474db594",
+ "inputs_sha256": "21170ce183d1f90a239e42213b37816749ff9a11a49de9d1ba747dced8313a44",
+ "started_at": "2026-12-12T13:51:07+00:00",
+ "wall_ms": 14416,
+ "model": "claude-sonnet-5-5",
+ "mcp_status": [
+  "connected"
+ ],
+ "answer": "**Short answer:** No configuration, multicast path or timing change came before the loss. The first thing that changed was a burst of CRC errors on leaf-2 Et49/1.\n\n**What changed first**\n- leaf-2 Et49/1 is the uplink to spine-1 Et2/1. It started logging CRC errors at 13:12:54Z. The counters show 18,432 CRC errors and 18,480 input errors.\n- The \"input CRC error rate above threshold\" alarm fired at 13:13:24Z.\n- svc-07 went degraded at 13:15:22Z, about 2.5 minutes after the first errors. The loss alarm followed at 13:15:42Z. Both receivers, switcher-01 and rec-01, report loss, with 3,082 RTP sequence gaps.\n- svc-07's multicast path (replay-02 → leaf-2 → spine-1 → leaf-3 and leaf-4) runs through that uplink. A fault there upstream of the spine-1 branch explains why both receivers lose packets.\n- The link is still up, with no flaps, no output discards and moderate utilization (peak 43%). That points to a physical-layer problem, such as a dirty or failing optic, fibre or cable, and away from congestion.\n\n**What I ruled out**\n- **Config change:** The only change in the window is CHG-4613 on leaf-1 at 12:31Z, an SNMP and syslog update. It is unrelated and about 45 minutes earlier.\n- **Multicast path:** The path history is empty, so there were no reroutes, prunes or joins.\n- **PTP:** There were no grandmaster or clock-class events. The worst offset was 239 ns.\n- **Other alarms:** The spine-2 PSU warning at 12:22Z is not on this path.\n\n**Limit of the evidence:** I couldn't read per-hop packet loss because my role has no packet-evidence access. So I haven't confirmed that leaf-2 Et49/1 is the first hop with loss. The timing and the path make it the strongest candidate.\n\n**Suggested next step:** Inspect and clean or replace the optic and fibre on leaf-2 Et49/1 and spine-1 Et2/1. You could also check the optical power levels there.\n\n```json\n{\n  \"cause_family\": \"crc_errors\",\n  \"affected_component\": \"leaf-2 Et49/1\",\n  \"cause_at\": \"2026-12-02T13:12:54Z\",\n  \"evidence\": [\"res-d7e124\", \"res-735c01\", \"res-7a6f3e\", \"res-cdaf27\", \"res-6e6d18\", \"res-c739c8\"]\n}\n```",
+ "num_turns": 8,
+ "cli_is_error": false,
+ "cost_usd": 0.0257514,
+ "tool_uses_seen_by_cli": [
+  "mcp__bridge__get_service_health",
+  "mcp__bridge__get_packet_loss_summary",
+  "mcp__bridge__get_change_log",
+  "mcp__bridge__get_multicast_path",
+  "mcp__bridge__get_ptp_status",
+  "mcp__bridge__list_alarms",
+  "mcp__bridge__get_interface_counters"
+ ],
+ "tool_calls": [
+  {
+   "seq": 1,
+   "tool": "get_service_health",
+   "args": {
+    "service_id": "svc-07"
+   },
+   "role": "operator_no_packet",
+   "result_id": "res-c739c8",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-c739c8\",\n \"services\": [\n  {\n   \"service_id\": \"svc-07\",\n   \"name\": \"REPLAY 2 video\",\n   \"essence\": \"ST 2110-20\",\n   \"group\": \"239.20.1.7\",\n   \"sender\": \"replay-02\",\n   \"receivers\": [\n    \"switcher-01\",\n    \"rec-01\"\n   ],\n   \"status\": \"degraded\",\n   \"since\": \"2026-12-02T13:15:22Z\",\n   \"rtp_seq_gaps\": 3082,\n   \"receivers_reporting_loss\": [\n    \"switcher-01\",\n    \"rec-01\"\n   ]\n  }\n ]\n}"
+  },
+  {
+   "seq": 2,
+   "tool": "get_packet_loss_summary",
+   "args": {
+    "service_id": "svc-07"
+   },
+   "role": "operator_no_packet",
+   "result_id": "res-8abae3",
+   "fault": "denied",
+   "error": "authorization error: role operator_no_packet may not read packet evidence (get_packet_loss_summary). Ask an operator with packet access, or answer without packet evidence.",
+   "is_error": true,
+   "result": "{\"result_id\": \"res-8abae3\", \"error\": \"authorization error: role operator_no_packet may not read packet evidence (get_packet_loss_summary). Ask an operator with packet access, or answer without packet evidence.\"}"
+  },
+  {
+   "seq": 3,
+   "tool": "get_change_log",
+   "args": {},
+   "role": "operator_no_packet",
+   "result_id": "res-cdaf27",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-cdaf27\",\n \"window\": {\n  \"start\": \"2026-12-02T12:15:22Z\",\n  \"end\": \"2026-12-02T13:25:22Z\"\n },\n \"changes\": [\n  {\n   \"change_id\": \"CHG-4613\",\n   \"at\": \"2026-12-02T12:31:22Z\",\n   \"device\": \"leaf-1\",\n   \"user\": \"ops-kpatel\",\n   \"summary\": \"SNMP community and syslog server address updated\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 4,
+   "tool": "get_multicast_path",
+   "args": {
+    "service_id": "svc-07"
+   },
+   "role": "operator_no_packet",
+   "result_id": "res-7a6f3e",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-7a6f3e\",\n \"window\": {\n  \"start\": \"2026-12-02T12:15:22Z\",\n  \"end\": \"2026-12-02T13:25:22Z\"\n },\n \"group\": \"239.20.1.7\",\n \"service_id\": \"svc-07\",\n \"source\": \"10.20.2.22\",\n \"path\": [\n  \"replay-02 -> leaf-2 Et2\",\n  \"leaf-2 Et49/1 -> spine-1 Et2/1\",\n  \"spine-1 Et3/1 -> leaf-3 Et49/1\",\n  \"leaf-3 Et1 -> switcher-01\",\n  \"spine-1 Et4/1 -> leaf-4 Et49/1\",\n  \"leaf-4 Et1 -> rec-01\"\n ],\n \"history\": []\n}"
+  },
+  {
+   "seq": 5,
+   "tool": "get_ptp_status",
+   "args": {},
+   "role": "operator_no_packet",
+   "result_id": "res-6e6d18",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-6e6d18\",\n \"window\": {\n  \"start\": \"2026-12-02T12:15:22Z\",\n  \"end\": \"2026-12-02T13:25:22Z\"\n },\n \"domain\": 127,\n \"profile\": \"SMPTE ST 2059-2\",\n \"active_grandmaster\": {\n  \"id\": \"gm-a\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n  \"clock_class\": 6,\n  \"priority1\": 100,\n  \"time_source\": \"GNSS\"\n },\n \"backup_grandmaster\": {\n  \"id\": \"gm-b\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n  \"clock_class\": 6,\n  \"priority1\": 110,\n  \"time_source\": \"GNSS\"\n },\n \"events\": [],\n \"max_abs_offset_from_master_ns\": {\n  \"leaf-1\": 239,\n  \"leaf-2\": 141,\n  \"leaf-3\": 162,\n  \"leaf-4\": 149\n }\n}"
+  },
+  {
+   "seq": 6,
+   "tool": "list_alarms",
+   "args": {},
+   "role": "operator_no_packet",
+   "result_id": "res-735c01",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-735c01\",\n \"window\": {\n  \"start\": \"2026-12-02T12:15:22Z\",\n  \"end\": \"2026-12-02T13:25:22Z\"\n },\n \"alarms\": [\n  {\n   \"at\": \"2026-12-02T12:22:22Z\",\n   \"severity\": \"warning\",\n   \"source\": \"spine-2\",\n   \"type\": \"environment\",\n   \"message\": \"PSU 2 input voltage low, running on PSU 1\"\n  },\n  {\n   \"at\": \"2026-12-02T13:13:24Z\",\n   \"severity\": \"minor\",\n   \"source\": \"leaf-2 Et49/1\",\n   \"type\": \"interface\",\n   \"message\": \"input CRC error rate above threshold\"\n  },\n  {\n   \"at\": \"2026-12-02T13:15:42Z\",\n   \"severity\": \"major\",\n   \"source\": \"svc-07\",\n   \"type\": \"service\",\n   \"message\": \"svc-07 (REPLAY 2 video) packet loss above threshold at receiver monitor\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 7,
+   "tool": "get_interface_counters",
+   "args": {
+    "device": "leaf-2",
+    "interface": "Et49/1"
+   },
+   "role": "operator_no_packet",
+   "result_id": "res-d7e124",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-d7e124\",\n \"device\": \"leaf-2\",\n \"window\": {\n  \"start\": \"2026-12-02T12:15:22Z\",\n  \"end\": \"2026-12-02T13:25:22Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et49/1\",\n   \"description\": \"uplink to spine-1 Et2/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-1 Et2/1\",\n   \"util_avg_pct\": 38.6,\n   \"util_peak_pct\": 43.0,\n   \"util_peak_at\": null,\n   \"crc_errors\": 18432,\n   \"input_errors\": 18480,\n   \"output_discards\": 0,\n   \"first_error_at\": \"2026-12-02T13:12:54Z\",\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
+  }
+ ]
+}

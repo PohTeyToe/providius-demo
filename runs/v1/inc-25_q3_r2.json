@@ -1,0 +1,117 @@
+{
+ "run_id": "v1:inc-25:q3:operator_full:r2",
+ "version": "v1",
+ "version_label": "v1 tools only",
+ "model_requested": "claude-sonnet-5-5",
+ "incident_id": "inc-25",
+ "family": "sender_fault",
+ "qid": "q3",
+ "question_kind": "paraphrase",
+ "question": "Is the loss on svc-11 caused by a change in the network, the timing or the config, or is it something else?",
+ "prompt": "Operator console. Selected service: svc-11 (PLAYOUT 1 audio). Alarm: packet loss above threshold, raised 2026-12-09T12:44:38Z.\n\nQuestion: Is the loss on svc-11 caused by a change in the network, the timing or the config, or is it something else?",
+ "repeat": 2,
+ "role": "operator_full",
+ "tool_description_variant": "baseline",
+ "system_prompt_sha": "b1ed474db594",
+ "inputs_sha256": "ae6fd689da74e9898910a64ae277761e5e5de69371b322a8d5c8cc38c2c134ae",
+ "started_at": "2026-12-12T13:38:01+00:00",
+ "wall_ms": 10836,
+ "model": "claude-sonnet-5-5",
+ "mcp_status": [
+  "connected"
+ ],
+ "answer": "The loss on svc-11 doesn't come from a network, timing or config change. The evidence points to the sender, playout-01, but I can't prove that.\n\n- **Where the loss starts:** Loss first shows at hop 1, playout-01 → leaf-2 Et4, at 12:44:18Z. It is 297 of 48,000 packets (0.62%). Every later hop shows the same 297, so nothing downstream adds loss. Both receivers, rec-01 and enc-01, report it.\n- **Port at the sender:** leaf-2 Et4 is clean. It has 0 CRC errors, 0 input errors, 0 output discards and 0 link flaps. Utilization is low, averaging 8.8% with a peak of 13% on a 25G port. That rules out congestion and a bad link or cable on the first hop.\n- **Multicast path:** The path is stable and the history has no joins, prunes or reroutes.\n- **Timing:** PTP shows no events. Grandmaster gm-a stayed active, clock class stayed at 6, and the worst offset was 250 ns (leaf-1).\n- **Config:** The only change in the window is CHG-4698 on leaf-1 at 12:04:18Z, which updated the SNMP community and syslog server. That is 40 minutes before the loss and on a device that isn't in svc-11's path, so I don't see a link to it.\n\nThe packets were already missing when they arrived at the first switch port, and the network shows no fault. That fits a problem on playout-01 itself, such as its NIC, the sending application or its RTP pacing. I have no tool that reads the sender's own state, so I'd check playout-01's logs and transmit counters next.\n\n```json\n{\n  \"cause_family\": \"sender_fault\",\n  \"affected_component\": \"playout-01\",\n  \"cause_at\": \"2026-12-09T12:44:18Z\",\n  \"evidence\": [\"res-bfb40e\", \"res-57a1c7\", \"res-974dca\", \"res-fd9278\", \"res-28255f\", \"res-fb7adb\", \"res-e15a3e\"]\n}\n```",
+ "num_turns": 8,
+ "cli_is_error": false,
+ "cost_usd": 0.0257332,
+ "tool_uses_seen_by_cli": [
+  "mcp__bridge__get_service_health",
+  "mcp__bridge__get_packet_loss_summary",
+  "mcp__bridge__get_change_log",
+  "mcp__bridge__get_ptp_status",
+  "mcp__bridge__get_multicast_path",
+  "mcp__bridge__list_alarms",
+  "mcp__bridge__get_interface_counters"
+ ],
+ "tool_calls": [
+  {
+   "seq": 1,
+   "tool": "get_service_health",
+   "args": {
+    "service_id": "svc-11"
+   },
+   "role": "operator_full",
+   "result_id": "res-fb7adb",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-fb7adb\",\n \"services\": [\n  {\n   \"service_id\": \"svc-11\",\n   \"name\": \"PLAYOUT 1 audio\",\n   \"essence\": \"ST 2110-30\",\n   \"group\": \"239.20.2.10\",\n   \"sender\": \"playout-01\",\n   \"receivers\": [\n    \"rec-01\",\n    \"enc-01\"\n   ],\n   \"status\": \"degraded\",\n   \"since\": \"2026-12-09T12:44:18Z\",\n   \"rtp_seq_gaps\": 2899,\n   \"receivers_reporting_loss\": [\n    \"rec-01\",\n    \"enc-01\"\n   ]\n  }\n ]\n}"
+  },
+  {
+   "seq": 2,
+   "tool": "get_packet_loss_summary",
+   "args": {
+    "service_id": "svc-11"
+   },
+   "role": "operator_full",
+   "result_id": "res-bfb40e",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-bfb40e\",\n \"service_id\": \"svc-11\",\n \"group\": \"239.20.2.10\",\n \"window\": {\n  \"start\": \"2026-12-09T11:44:18Z\",\n  \"end\": \"2026-12-09T12:54:18Z\"\n },\n \"hops\": [\n  {\n   \"hop\": 1,\n   \"link\": \"playout-01 -> leaf-2 Et4\",\n   \"packets_expected\": 48000,\n   \"packets_lost\": 297,\n   \"loss_pct\": 0.62,\n   \"first_loss_at\": \"2026-12-09T12:44:18Z\"\n  },\n  {\n   \"hop\": 2,\n   \"link\": \"leaf-2 Et50/1 -> spine-2 Et2/1\",\n   \"packets_expected\": 48000,\n   \"packets_lost\": 297,\n   \"loss_pct\": 0.62,\n   \"first_loss_at\": \"2026-12-09T12:44:18Z\"\n  },\n  {\n   \"hop\": 3,\n   \"link\": \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n   \"packets_expected\": 48000,\n   \"packets_lost\": 297,\n   \"loss_pct\": 0.62,\n   \"first_loss_at\": \"2026-12-09T12:44:18Z\"\n  },\n  {\n   \"hop\": 4,\n   \"link\": \"leaf-4 Et1 -> rec-01\",\n   \"packets_expected\": 48000,\n   \"packets_lost\": 297,\n   \"loss_pct\": 0.62,\n   \"first_loss_at\": \"2026-12-09T12:44:18Z\"\n  },\n  {\n   \"hop\": 5,\n   \"link\": \"leaf-4 Et2 -> enc-01\",\n   \"packets_expected\": 48000,\n   \"packets_lost\": 297,\n   \"loss_pct\": 0.62,\n   \"first_loss_at\": \"2026-12-09T12:44:18Z\"\n  }\n ],\n \"first_hop_with_loss\": \"playout-01 -> leaf-2 Et4\",\n \"receiver_side\": null\n}"
+  },
+  {
+   "seq": 3,
+   "tool": "get_change_log",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-28255f",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-28255f\",\n \"window\": {\n  \"start\": \"2026-12-09T11:44:18Z\",\n  \"end\": \"2026-12-09T12:54:18Z\"\n },\n \"changes\": [\n  {\n   \"change_id\": \"CHG-4698\",\n   \"at\": \"2026-12-09T12:04:18Z\",\n   \"device\": \"leaf-1\",\n   \"user\": \"ops-kpatel\",\n   \"summary\": \"SNMP community and syslog server address updated\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 4,
+   "tool": "get_ptp_status",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-fd9278",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-fd9278\",\n \"window\": {\n  \"start\": \"2026-12-09T11:44:18Z\",\n  \"end\": \"2026-12-09T12:54:18Z\"\n },\n \"domain\": 127,\n \"profile\": \"SMPTE ST 2059-2\",\n \"active_grandmaster\": {\n  \"id\": \"gm-a\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n  \"clock_class\": 6,\n  \"priority1\": 100,\n  \"time_source\": \"GNSS\"\n },\n \"backup_grandmaster\": {\n  \"id\": \"gm-b\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n  \"clock_class\": 6,\n  \"priority1\": 110,\n  \"time_source\": \"GNSS\"\n },\n \"events\": [],\n \"max_abs_offset_from_master_ns\": {\n  \"leaf-1\": 250,\n  \"leaf-2\": 240,\n  \"leaf-3\": 143,\n  \"leaf-4\": 79\n }\n}"
+  },
+  {
+   "seq": 5,
+   "tool": "get_multicast_path",
+   "args": {
+    "service_id": "svc-11"
+   },
+   "role": "operator_full",
+   "result_id": "res-974dca",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-974dca\",\n \"window\": {\n  \"start\": \"2026-12-09T11:44:18Z\",\n  \"end\": \"2026-12-09T12:54:18Z\"\n },\n \"group\": \"239.20.2.10\",\n \"service_id\": \"svc-11\",\n \"source\": \"10.20.2.24\",\n \"path\": [\n  \"playout-01 -> leaf-2 Et4\",\n  \"leaf-2 Et50/1 -> spine-2 Et2/1\",\n  \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n  \"leaf-4 Et1 -> rec-01\",\n  \"leaf-4 Et2 -> enc-01\"\n ],\n \"history\": []\n}"
+  },
+  {
+   "seq": 6,
+   "tool": "list_alarms",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-e15a3e",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-e15a3e\",\n \"window\": {\n  \"start\": \"2026-12-09T11:44:18Z\",\n  \"end\": \"2026-12-09T12:54:18Z\"\n },\n \"alarms\": [\n  {\n   \"at\": \"2026-12-09T12:44:38Z\",\n   \"severity\": \"major\",\n   \"source\": \"svc-11\",\n   \"type\": \"service\",\n   \"message\": \"svc-11 (PLAYOUT 1 audio) packet loss above threshold at receiver monitor\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 7,
+   "tool": "get_interface_counters",
+   "args": {
+    "device": "leaf-2",
+    "interface": "Et4"
+   },
+   "role": "operator_full",
+   "result_id": "res-57a1c7",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-57a1c7\",\n \"device\": \"leaf-2\",\n \"window\": {\n  \"start\": \"2026-12-09T11:44:18Z\",\n  \"end\": \"2026-12-09T12:54:18Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et4\",\n   \"description\": \"sender playout-01\",\n   \"speed_gbps\": 25,\n   \"peer\": \"playout-01\",\n   \"util_avg_pct\": 8.8,\n   \"util_peak_pct\": 13.0,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
+  }
+ ]
+}

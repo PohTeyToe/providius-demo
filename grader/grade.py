@@ -53,7 +53,9 @@ DURATION = re.compile(r"^[\s-]*(s|sec|secs|second|seconds|min|mins|minute|minute
 STANDARD = re.compile(r"(?:\bST|SMPTE|IEEE|RFC|ISO)[ -]?$")            # "ST 2110" names a standard, not a value
 SCALE = re.compile(r"^\s*(million|M\b|thousand|k\b)", re.I)          # "5.4 million" is 5,400,000
 BOUND = re.compile(r"(?:under|below|less than|over|above|more than|at least|at most|up to)\s+$", re.I)  # a bound, not a reading
-APPROX = re.compile(r"(?:about|around|roughly|approximately|nearly|almost|~)\s*$", re.I)  # a rounded reading: within 5 percent
+APPROX = re.compile(r"(?:(?:about|around|roughly|approximately|nearly|almost|~)\s*|(?:about|around|roughly|approximately|between|~)\s*[\d.,]+\s*(?:–|-|to|and)\s*)$", re.I)  # a rounded reading or the far end of a hedged range: within 5 percent
+DURATION_RANGE = re.compile(r"^\s*(?:–|-|to|and)\s*[\d.,]+[\s-]*(s|sec|secs|seconds|min|mins|minutes|hours)\b", re.I)  # "1.5 to 2 minutes"
+HEDGED_TIME = re.compile(r"(?:about|around|roughly|approximately|~)\s*$", re.I)  # "should have ended around 16:48:16Z": worked out, within 60 s
 
 
 def parse_contract(answer):
@@ -107,6 +109,18 @@ def number_grounded(raw, nums):
     return False
 
 
+def near_time(raw, text, within_s=60):
+    """A hedged clock time counts if a time in the tool results is within a minute of it."""
+    def secs(t):
+        h, m, *s = (int(x) for x in t.split(":"))
+        return h * 3600 + m * 60 + (s[0] if s else 0)
+    t = re.search(r"\d{2}:\d{2}(?::\d{2})?", raw)
+    if not t:
+        return False
+    x = secs(t.group())
+    return any(abs(secs(m) - x) <= within_s for m in re.findall(r"\d{2}:\d{2}:\d{2}", text))
+
+
 def cited_values(answer, run):
     """Every value the answer cites, with its span and whether a tool result (or the prompt) holds it."""
     text, ids, nums = corpus_for(run)
@@ -120,7 +134,7 @@ def cited_values(answer, run):
             raw = m.group()
             if kind == "number":
                 before, after = answer[max(0, a - 20):a], answer[b:b + 12]
-                if DURATION.match(after) or STANDARD.search(before) or BOUND.search(before):
+                if DURATION.match(after) or DURATION_RANGE.match(answer[b:b + 30]) or STANDARD.search(before) or BOUND.search(before):
                     continue  # a duration the agent worked out, a standard's name, or a bound: not a cited reading
                 scale = SCALE.match(after)
                 if scale:
@@ -137,6 +151,8 @@ def cited_values(answer, run):
                 ok = norm_iface(raw).lower() in low.replace(" ", "")
             elif kind in ("time", "datetime"):
                 ok = raw.rstrip("Z") in text
+                if not ok and HEDGED_TIME.search(answer[max(0, a - 15):a]):
+                    ok = near_time(raw, text)
             elif kind == "date":
                 ok = raw in text
             else:

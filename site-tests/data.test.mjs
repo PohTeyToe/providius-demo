@@ -71,6 +71,21 @@ test("golden records exist for every incident and the added case carries its ori
   for (const fb of head.feedback) assert.ok(incidents.find((i) => i.id === fb.incident_id)?.origin, fb.incident_id);
 });
 
+test("every run id named in the page source is a recorded run, and the text-vs-label case really fails on its label", () => {
+  const ids = new Set();
+  for (const f of readdirSync(join(ROOT, "src"))) {
+    for (const m of readFileSync(join(ROOT, "src", f), "utf8").matchAll(/v[\w-]+:inc-\d+:q\d:operator_\w+:r\d/g)) ids.add(m[0]);
+  }
+  assert.ok(ids.size > 0);
+  for (const id of ids) {
+    const [set, inc] = id.split(":");
+    const run = cases[`${inc}__${set}`]?.runs.find((r) => r.run_id === id);
+    assert.ok(run, `page names ${id} but no such run`);
+  }
+  const mm = cases["inc-21__v2"].runs.find((r) => r.run_id === "v2:inc-21:q1:operator_full:r1");
+  assert.ok(!mm.pass && mm.failed.includes("cause") && /sender/i.test(mm.answer));
+});
+
 test("page source has no em dashes and no contact details", () => {
   for (const f of readdirSync(join(ROOT, "src"))) {
     const s = readFileSync(join(ROOT, "src", f), "utf8");
@@ -79,4 +94,16 @@ test("page source has no em dashes and no contact details", () => {
   }
   const html = readFileSync(join(ROOT, "index.html"), "utf8");
   assert.ok(!html.includes("—"));
+});
+
+test("the version in gate/RELEASE ships, and the Method page's notes on it hold", () => {
+  const release = readFileSync(join(ROOT, "gate", "RELEASE"), "utf8").trim();
+  assert.equal(release, "v2-opus", "Method.tsx names v2 on Opus as the released version");
+  const c = score.comparisons.find((x) => x.candidate === release);
+  assert.equal(c?.verdict, "SHIP");
+  const v = score.versions.find((x) => x.id === release);
+  const missed = Object.entries(v.families).filter(([, f]) => f.pass < f.n).map(([fam]) => fam);
+  assert.deepEqual(missed, ["sender_fault"], "every Opus miss is a sender fault");
+  const sf = c.families.sender_fault;
+  assert.ok(sf.candidate.interval[0] < sf.floor, "the sender-fault interval dips below the floor");
 });

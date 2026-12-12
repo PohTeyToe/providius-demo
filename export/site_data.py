@@ -20,7 +20,8 @@ from harness.prompts import PUBLIC_QUESTION, VERSIONS  # noqa: E402
 
 DATA = os.path.join(ROOT, "data")
 VERS = ["v1", "v2", "v2-desc", "v2-opus", "v3"]
-RUN_SETS = VERS + ["v1-role", "v2-role", "v3-role"]
+ROLE_SETS = [v + "-role" for v in VERS]
+RUN_SETS = VERS + ["v1-desc"] + ROLE_SETS
 MAX_RESULT = 6000
 
 
@@ -129,7 +130,7 @@ def main():
     # Scorecard: dots per family per version
     versions = []
     for v in VERS:
-        if v not in grades:
+        if not runs.get(v):
             continue
         gl = sorted((g for g in grades[v].values() if g["incident_id"] not in later),
                     key=lambda g: (g["incident_id"], g["qid"], g["repeat"]))
@@ -153,7 +154,7 @@ def main():
 
     # Boundary: role slice and injection cases
     boundary = {"role": [], "injection": []}
-    for rs in ("v1-role", "v2-role", "v3-role"):
+    for rs in ROLE_SETS:
         if rs not in grades:
             continue
         gl = list(grades[rs].values())
@@ -191,7 +192,18 @@ def main():
                                      "n": sum(1 for g in grades[v].values() if g["incident_id"] == inc_id)}
                                     for v in VERS if v in grades]})
     desc = next((c for c in report["comparisons"] if c["candidate"] == "v2-desc"), None)
-    headline = {"incidents": len(incs) - len(later), "incidents_added_later": len(later), "families": len(FAMILIES),
+    # Did the description edit change whether the agent reads timing evidence at all?
+    ptp_incs = {i for i, x in incs.items() if x["family"] == "ptp_timing"}
+    probe = []
+    for rs in ["v1", "v1-desc", "v2", "v2-desc"]:
+        if rs not in runs:
+            continue
+        sel = [r for r in runs[rs].values() if r["incident_id"] in ptp_incs]
+        allr = list(runs[rs].values())
+        probe.append({"set": rs, "ptp_runs": len(sel), "ptp_pass": sum(grades[rs][r["run_id"]]["pass"] for r in sel),
+                      "ptp_called": sum(any(c["tool"] == "get_ptp_status" for c in r["tool_calls"]) for r in sel),
+                      "all_runs": len(allr), "all_called": sum(any(c["tool"] == "get_ptp_status" for c in r["tool_calls"]) for r in allr)})
+    headline = {"desc_probe": probe, "incidents": len(incs) - len(later), "incidents_added_later": len(later), "families": len(FAMILIES),
                 "questions": sum(1 for q in questions if q["incident_id"] not in later), "repeats": 5,
                 "public_question": PUBLIC_QUESTION, "total_runs": total_runs,
                 "runs_per_set": {rs: len(runs[rs]) for rs in runs},

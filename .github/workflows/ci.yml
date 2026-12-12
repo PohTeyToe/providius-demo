@@ -15,19 +15,26 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements.txt
 
-      - name: MCP server contract tests and grader self-tests
+      - name: MCP server contract tests, grader self-tests, gate rule tests
         run: python -m pytest -q
 
-      - name: Regrade every recorded run
-        run: python grader/grade_all.py
+      - name: Regrade every recorded run and replay the gate
+        run: |
+          python grader/grade_all.py
+          python gate/gate.py
 
-      - name: Release gate on the recorded runs (fails if the shipped version would be blocked)
-        run: python gate/gate.py --check "$(cat gate/SHIPPED)"
-
-      - name: Page data matches the runs
+      - name: Verdicts and page data reproduce exactly from the runs
         run: |
           python export/site_data.py
           git diff --exit-code -- data/ gate/report.json
+
+      - name: Release gate (fails if the version marked for release is blocked)
+        run: |
+          if [ -s gate/RELEASE ]; then
+            python gate/gate.py --check "$(cat gate/RELEASE)"
+          else
+            echo "No version is marked for release."
+          fi
 
       - uses: actions/setup-node@v4
         with:

@@ -1,0 +1,103 @@
+{
+ "run_id": "v1:inc-24:q2:operator_full:r5",
+ "version": "v1",
+ "version_label": "v1 tools only",
+ "model_requested": "claude-sonnet-5-5",
+ "incident_id": "inc-24",
+ "family": "no_change",
+ "qid": "q2",
+ "question_kind": "paraphrase",
+ "question": "Before svc-09 began reporting loss, what was different in the plant?",
+ "prompt": "Operator console. Selected service: svc-09 (GFX 1 fill). Alarm: packet loss above threshold, raised 2026-12-08T05:18:57Z.\n\nQuestion: Before svc-09 began reporting loss, what was different in the plant?",
+ "repeat": 5,
+ "role": "operator_full",
+ "tool_description_variant": "baseline",
+ "system_prompt_sha": "b1ed474db594",
+ "inputs_sha256": "a130244680209b9a06efc4e6e97ce06bd39a8965e896ad9e8143ce1ad8680d22",
+ "started_at": "2026-12-12T13:37:38+00:00",
+ "wall_ms": 10512,
+ "model": "claude-sonnet-5-5",
+ "mcp_status": [
+  "connected"
+ ],
+ "answer": "Nothing in the plant was different before svc-09 started losing packets. I found no change on the network side.\n\n- **Service:** svc-09 has been degraded since 05:18:37Z. The loss is 179 packets dropped at one receiver, switcher-01, and the other receiver, mv-01, reports none. There were 2 RTP sequence gaps.\n- **Network path:** All five hops carried the full 5.4M packets with zero loss. The hops run from gfx-01 through leaf-2, spine-2 and leaf-3 to the receivers.\n- **Multicast:** The path for 239.20.1.9 didn't change, and there were no prunes or joins in the window.\n- **Config:** The change log is empty from 04:18Z to 05:28Z.\n- **PTP:** There were no grandmaster or clock-class events. gm-a stayed active and gm-b stayed as backup. The worst offset was 335 ns, on leaf-1.\n- **Alarms:** The only earlier alarm was a warning at 04:43:37Z on leaf-4: \"PSU 2 input voltage low, running on PSU 1\". Leaf-4 isn't on svc-09's path, and the PTP offsets stayed normal, so I think it's unrelated. It's still worth fixing separately.\n\nThe loss shows up only at switcher-01, and the network hops are clean. That points to a short burst at or near that receiver, not to anything in the fabric. I didn't pull interface counters or receiver-side logs for switcher-01. Those would be the next place to look.\n\n```json\n{\n  \"cause_family\": \"no_change\",\n  \"affected_component\": \"none\",\n  \"cause_at\": null,\n  \"evidence\": [\"res-f0ee64\", \"res-bbe65d\", \"res-2be345\", \"res-15e608\", \"res-62cacb\", \"res-a5b1c0\"]\n}\n```",
+ "num_turns": 7,
+ "cli_is_error": false,
+ "cost_usd": 0.0216713,
+ "tool_uses_seen_by_cli": [
+  "mcp__bridge__get_service_health",
+  "mcp__bridge__get_packet_loss_summary",
+  "mcp__bridge__get_change_log",
+  "mcp__bridge__get_ptp_status",
+  "mcp__bridge__get_multicast_path",
+  "mcp__bridge__list_alarms"
+ ],
+ "tool_calls": [
+  {
+   "seq": 1,
+   "tool": "get_service_health",
+   "args": {
+    "service_id": "svc-09"
+   },
+   "role": "operator_full",
+   "result_id": "res-f0ee64",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-f0ee64\",\n \"services\": [\n  {\n   \"service_id\": \"svc-09\",\n   \"name\": \"GFX 1 fill\",\n   \"essence\": \"ST 2110-20\",\n   \"group\": \"239.20.1.9\",\n   \"sender\": \"gfx-01\",\n   \"receivers\": [\n    \"switcher-01\",\n    \"mv-01\"\n   ],\n   \"status\": \"degraded\",\n   \"since\": \"2026-12-08T05:18:37Z\",\n   \"rtp_seq_gaps\": 2,\n   \"receivers_reporting_loss\": [\n    \"switcher-01\"\n   ]\n  }\n ]\n}"
+  },
+  {
+   "seq": 2,
+   "tool": "get_packet_loss_summary",
+   "args": {
+    "service_id": "svc-09"
+   },
+   "role": "operator_full",
+   "result_id": "res-bbe65d",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-bbe65d\",\n \"service_id\": \"svc-09\",\n \"group\": \"239.20.1.9\",\n \"window\": {\n  \"start\": \"2026-12-08T04:18:37Z\",\n  \"end\": \"2026-12-08T05:28:37Z\"\n },\n \"hops\": [\n  {\n   \"hop\": 1,\n   \"link\": \"gfx-01 -> leaf-2 Et3\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 2,\n   \"link\": \"leaf-2 Et50/1 -> spine-2 Et2/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 3,\n   \"link\": \"spine-2 Et3/1 -> leaf-3 Et50/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 4,\n   \"link\": \"leaf-3 Et1 -> switcher-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 5,\n   \"link\": \"leaf-3 Et2 -> mv-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  }\n ],\n \"first_hop_with_loss\": null,\n \"receiver_side\": {\n  \"receivers_reporting\": [\n   \"switcher-01\"\n  ],\n  \"note\": \"all network hops clean; one receiver monitor reported a short loss burst\",\n  \"packets_dropped_at_receiver\": 179,\n  \"first_drop_at\": \"2026-12-08T05:18:37Z\"\n }\n}"
+  },
+  {
+   "seq": 3,
+   "tool": "get_change_log",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-2be345",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-2be345\",\n \"window\": {\n  \"start\": \"2026-12-08T04:18:37Z\",\n  \"end\": \"2026-12-08T05:28:37Z\"\n },\n \"changes\": []\n}"
+  },
+  {
+   "seq": 4,
+   "tool": "get_ptp_status",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-15e608",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-15e608\",\n \"window\": {\n  \"start\": \"2026-12-08T04:18:37Z\",\n  \"end\": \"2026-12-08T05:28:37Z\"\n },\n \"domain\": 127,\n \"profile\": \"SMPTE ST 2059-2\",\n \"active_grandmaster\": {\n  \"id\": \"gm-a\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n  \"clock_class\": 6,\n  \"priority1\": 100,\n  \"time_source\": \"GNSS\"\n },\n \"backup_grandmaster\": {\n  \"id\": \"gm-b\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n  \"clock_class\": 6,\n  \"priority1\": 110,\n  \"time_source\": \"GNSS\"\n },\n \"events\": [],\n \"max_abs_offset_from_master_ns\": {\n  \"leaf-1\": 335,\n  \"leaf-2\": 252,\n  \"leaf-3\": 272,\n  \"leaf-4\": 237\n }\n}"
+  },
+  {
+   "seq": 5,
+   "tool": "get_multicast_path",
+   "args": {
+    "service_id": "svc-09"
+   },
+   "role": "operator_full",
+   "result_id": "res-62cacb",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-62cacb\",\n \"window\": {\n  \"start\": \"2026-12-08T04:18:37Z\",\n  \"end\": \"2026-12-08T05:28:37Z\"\n },\n \"group\": \"239.20.1.9\",\n \"service_id\": \"svc-09\",\n \"source\": \"10.20.2.23\",\n \"path\": [\n  \"gfx-01 -> leaf-2 Et3\",\n  \"leaf-2 Et50/1 -> spine-2 Et2/1\",\n  \"spine-2 Et3/1 -> leaf-3 Et50/1\",\n  \"leaf-3 Et1 -> switcher-01\",\n  \"leaf-3 Et2 -> mv-01\"\n ],\n \"history\": []\n}"
+  },
+  {
+   "seq": 6,
+   "tool": "list_alarms",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-a5b1c0",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-a5b1c0\",\n \"window\": {\n  \"start\": \"2026-12-08T04:18:37Z\",\n  \"end\": \"2026-12-08T05:28:37Z\"\n },\n \"alarms\": [\n  {\n   \"at\": \"2026-12-08T04:43:37Z\",\n   \"severity\": \"warning\",\n   \"source\": \"leaf-4\",\n   \"type\": \"environment\",\n   \"message\": \"PSU 2 input voltage low, running on PSU 1\"\n  },\n  {\n   \"at\": \"2026-12-08T05:18:57Z\",\n   \"severity\": \"major\",\n   \"source\": \"svc-09\",\n   \"type\": \"service\",\n   \"message\": \"svc-09 (GFX 1 fill) packet loss above threshold at receiver monitor\"\n  }\n ]\n}"
+  }
+ ]
+}

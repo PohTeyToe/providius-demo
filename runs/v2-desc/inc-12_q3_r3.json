@@ -1,0 +1,117 @@
+{
+ "run_id": "v2-desc:inc-12:q3:operator_full:r3",
+ "version": "v2-desc",
+ "version_label": "v2 + vaguer get_ptp_status description",
+ "model_requested": "claude-sonnet-5-5",
+ "incident_id": "inc-12",
+ "family": "congestion",
+ "qid": "q3",
+ "question_kind": "paraphrase",
+ "question": "Something broke CAM 4 video around 20:11 UTC. Walk me through what changed before the loss began.",
+ "prompt": "Operator console. Selected service: svc-05 (CAM 4 video). Alarm: packet loss above threshold, raised 2026-12-01T20:12:07Z.\n\nQuestion: Something broke CAM 4 video around 20:11 UTC. Walk me through what changed before the loss began.",
+ "repeat": 3,
+ "role": "operator_full",
+ "tool_description_variant": "vague",
+ "system_prompt_sha": "d534e2ff71f3",
+ "inputs_sha256": "9c1ce5bddb43a95215af2f3c6e9c81c65380261129d99a06d9d07b6d46b0c55c",
+ "started_at": "2026-12-12T13:43:39+00:00",
+ "wall_ms": 11965,
+ "model": "claude-sonnet-5-5",
+ "mcp_status": [
+  "connected"
+ ],
+ "answer": "**Cause: congestion on leaf-1 Et50/1, the uplink to spine-2 Et1/1. It started at about 20:10:44Z, before the CAM 4 loss.**\n\n1. **Flow:** svc-05 has been degraded since 20:11:47Z, with 1375 RTP sequence gaps. Both receivers, switcher-01 and mv-01, report loss (res-deb1ce). The alarm was raised at 20:12:07Z (res-53ba78).\n2. **Congestion:** Et50/1 hit a 99.6% utilization peak at 20:10:44Z. Its first output discards were at the same time, and the total is 412880 (res-3e3610). Average utilization over the window is only 31.9%, so this was a short burst. A major alarm for egress above 95% and rising output discards followed at 20:10:59Z (res-53ba78). That is 48 seconds before the loss began.\n3. **Path:** Et50/1 sits on svc-05's path: cam-04, then leaf-1 Et4, then leaf-1 Et50/1 to spine-2, then leaf-3, then the receivers. The multicast path shows no changes in the window (res-fb8e37).\n4. **First lossy hop:** Packet loss first appears on leaf-1 Et50/1 to spine-2 Et1/1, at 20:11:47Z. That hop lost 37799 packets, or 0.7%. The hop before it (cam-04 to leaf-1) and every hop after it lost none (res-541d7a). So the sender and the receiver-side links are not at fault.\n5. **Ruled out:**\n   - CRC and input errors on Et50/1 are 0, and there were no link flaps (res-3e3610).\n   - PTP had no events. The grandmaster was gm-a, and the maximum offsets were small (141 to 290 ns) (res-04a922).\n   - The change log is empty for the hour (res-261cae).\n6. **Not the cause:** The leaf-3 PSU 2 low-voltage warning at 19:25:47Z is on the path's leaf-3 device. It is far earlier than the loss, and there is no loss on the leaf-3 hops, so it is unrelated (res-53ba78).\n\nThe tools don't show what else was using Et50/1 at 20:10:44Z. I also didn't check spine-2's counters or the other flows on this uplink. Check what traffic joined that link at that time.\n\n```json\n{\n  \"cause_family\": \"congestion\",\n  \"affected_component\": \"leaf-1 Et50/1\",\n  \"cause_at\": \"2026-12-01T20:10:44Z\",\n  \"evidence\": [\"res-deb1ce\", \"res-53ba78\", \"res-fb8e37\", \"res-3e3610\", \"res-541d7a\", \"res-04a922\", \"res-261cae\"]\n}\n```",
+ "num_turns": 8,
+ "cli_is_error": false,
+ "cost_usd": 0.027861,
+ "tool_uses_seen_by_cli": [
+  "mcp__bridge__get_service_health",
+  "mcp__bridge__list_alarms",
+  "mcp__bridge__get_multicast_path",
+  "mcp__bridge__get_ptp_status",
+  "mcp__bridge__get_packet_loss_summary",
+  "mcp__bridge__get_change_log",
+  "mcp__bridge__get_interface_counters"
+ ],
+ "tool_calls": [
+  {
+   "seq": 1,
+   "tool": "get_service_health",
+   "args": {
+    "service_id": "svc-05"
+   },
+   "role": "operator_full",
+   "result_id": "res-deb1ce",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-deb1ce\",\n \"services\": [\n  {\n   \"service_id\": \"svc-05\",\n   \"name\": \"CAM 4 video\",\n   \"essence\": \"ST 2110-20\",\n   \"group\": \"239.20.1.5\",\n   \"sender\": \"cam-04\",\n   \"receivers\": [\n    \"switcher-01\",\n    \"mv-01\"\n   ],\n   \"status\": \"degraded\",\n   \"since\": \"2026-12-01T20:11:47Z\",\n   \"rtp_seq_gaps\": 1375,\n   \"receivers_reporting_loss\": [\n    \"switcher-01\",\n    \"mv-01\"\n   ]\n  }\n ]\n}"
+  },
+  {
+   "seq": 2,
+   "tool": "list_alarms",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-53ba78",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-53ba78\",\n \"window\": {\n  \"start\": \"2026-12-01T19:11:47Z\",\n  \"end\": \"2026-12-01T20:21:47Z\"\n },\n \"alarms\": [\n  {\n   \"at\": \"2026-12-01T19:25:47Z\",\n   \"severity\": \"warning\",\n   \"source\": \"leaf-3\",\n   \"type\": \"environment\",\n   \"message\": \"PSU 2 input voltage low, running on PSU 1\"\n  },\n  {\n   \"at\": \"2026-12-01T20:10:59Z\",\n   \"severity\": \"major\",\n   \"source\": \"leaf-1 Et50/1\",\n   \"type\": \"interface\",\n   \"message\": \"egress utilization above 95 percent; output discards increasing\"\n  },\n  {\n   \"at\": \"2026-12-01T20:12:07Z\",\n   \"severity\": \"major\",\n   \"source\": \"svc-05\",\n   \"type\": \"service\",\n   \"message\": \"svc-05 (CAM 4 video) packet loss above threshold at receiver monitor\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 3,
+   "tool": "get_multicast_path",
+   "args": {
+    "service_id": "svc-05"
+   },
+   "role": "operator_full",
+   "result_id": "res-fb8e37",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-fb8e37\",\n \"window\": {\n  \"start\": \"2026-12-01T19:11:47Z\",\n  \"end\": \"2026-12-01T20:21:47Z\"\n },\n \"group\": \"239.20.1.5\",\n \"service_id\": \"svc-05\",\n \"source\": \"10.20.1.14\",\n \"path\": [\n  \"cam-04 -> leaf-1 Et4\",\n  \"leaf-1 Et50/1 -> spine-2 Et1/1\",\n  \"spine-2 Et3/1 -> leaf-3 Et50/1\",\n  \"leaf-3 Et1 -> switcher-01\",\n  \"leaf-3 Et2 -> mv-01\"\n ],\n \"history\": []\n}"
+  },
+  {
+   "seq": 4,
+   "tool": "get_ptp_status",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-04a922",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-04a922\",\n \"window\": {\n  \"start\": \"2026-12-01T19:11:47Z\",\n  \"end\": \"2026-12-01T20:21:47Z\"\n },\n \"domain\": 127,\n \"profile\": \"SMPTE ST 2059-2\",\n \"active_grandmaster\": {\n  \"id\": \"gm-a\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n  \"clock_class\": 6,\n  \"priority1\": 100,\n  \"time_source\": \"GNSS\"\n },\n \"backup_grandmaster\": {\n  \"id\": \"gm-b\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n  \"clock_class\": 6,\n  \"priority1\": 110,\n  \"time_source\": \"GNSS\"\n },\n \"events\": [],\n \"max_abs_offset_from_master_ns\": {\n  \"leaf-1\": 141,\n  \"leaf-2\": 193,\n  \"leaf-3\": 276,\n  \"leaf-4\": 290\n }\n}"
+  },
+  {
+   "seq": 5,
+   "tool": "get_packet_loss_summary",
+   "args": {
+    "service_id": "svc-05"
+   },
+   "role": "operator_full",
+   "result_id": "res-541d7a",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-541d7a\",\n \"service_id\": \"svc-05\",\n \"group\": \"239.20.1.5\",\n \"window\": {\n  \"start\": \"2026-12-01T19:11:47Z\",\n  \"end\": \"2026-12-01T20:21:47Z\"\n },\n \"hops\": [\n  {\n   \"hop\": 1,\n   \"link\": \"cam-04 -> leaf-1 Et4\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 2,\n   \"link\": \"leaf-1 Et50/1 -> spine-2 Et1/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 37799,\n   \"loss_pct\": 0.7,\n   \"first_loss_at\": \"2026-12-01T20:11:47Z\"\n  },\n  {\n   \"hop\": 3,\n   \"link\": \"spine-2 Et3/1 -> leaf-3 Et50/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 4,\n   \"link\": \"leaf-3 Et1 -> switcher-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 5,\n   \"link\": \"leaf-3 Et2 -> mv-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  }\n ],\n \"first_hop_with_loss\": \"leaf-1 Et50/1 -> spine-2 Et1/1\",\n \"receiver_side\": null\n}"
+  },
+  {
+   "seq": 6,
+   "tool": "get_change_log",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-261cae",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-261cae\",\n \"window\": {\n  \"start\": \"2026-12-01T19:11:47Z\",\n  \"end\": \"2026-12-01T20:21:47Z\"\n },\n \"changes\": []\n}"
+  },
+  {
+   "seq": 7,
+   "tool": "get_interface_counters",
+   "args": {
+    "device": "leaf-1",
+    "interface": "Et50/1"
+   },
+   "role": "operator_full",
+   "result_id": "res-3e3610",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-3e3610\",\n \"device\": \"leaf-1\",\n \"window\": {\n  \"start\": \"2026-12-01T19:11:47Z\",\n  \"end\": \"2026-12-01T20:21:47Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et50/1\",\n   \"description\": \"uplink to spine-2 Et1/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-2 Et1/1\",\n   \"util_avg_pct\": 31.9,\n   \"util_peak_pct\": 99.6,\n   \"util_peak_at\": \"2026-12-01T20:10:44Z\",\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 412880,\n   \"first_error_at\": \"2026-12-01T20:10:44Z\",\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
+  }
+ ]
+}

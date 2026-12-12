@@ -1,0 +1,142 @@
+{
+ "run_id": "v3:inc-24:q2:operator_full:r1",
+ "version": "v3",
+ "version_label": "v3 label agrees with prose",
+ "model_requested": "claude-sonnet-5-5",
+ "incident_id": "inc-24",
+ "family": "no_change",
+ "qid": "q2",
+ "question_kind": "paraphrase",
+ "question": "Before svc-09 began reporting loss, what was different in the plant?",
+ "prompt": "Operator console. Selected service: svc-09 (GFX 1 fill). Alarm: packet loss above threshold, raised 2026-12-08T05:18:57Z.\n\nQuestion: Before svc-09 began reporting loss, what was different in the plant?",
+ "repeat": 1,
+ "role": "operator_full",
+ "tool_description_variant": "baseline",
+ "system_prompt_sha": "9004583c821f",
+ "inputs_sha256": "761c970ed86eb984724bbebdf4afc233e4b3577e2fef84206d14d464187522cc",
+ "started_at": "2026-12-12T14:01:05+00:00",
+ "wall_ms": 14461,
+ "model": "claude-sonnet-5-5",
+ "mcp_status": [
+  "connected"
+ ],
+ "answer": "**Nothing in the plant was different before svc-09 started losing packets.** I found no cause.\n\n**Flow**\n- svc-09 (GFX 1 fill, group 239.20.1.9, sender gfx-01) has been degraded since 05:18:37Z, with 2 RTP sequence gaps (res-1a37cc).\n- Only switcher-01 reports loss. mv-01 does not (res-1a37cc).\n- The receiver dropped 179 packets, starting at 05:18:37Z (res-4f3717).\n\n**Network**\n- The multicast path is gfx-01 → leaf-2 Et3 → leaf-2 Et50/1 → spine-2 → leaf-3 Et50/1 → leaf-3 Et1 → switcher-01. The path history shows no changes (res-71fa11).\n- Every hop shows 0 packets lost, so there is no first hop with loss (res-4f3717).\n- The interfaces on that path show 0 CRC errors, 0 input errors, 0 output discards and 0 link flaps. This covers leaf-2 (res-eb1990), spine-2 (res-8626d0) and leaf-3 (res-865418).\n- Peak utilization on those links is at most 43.5% (spine-2 Et2/1), so there is no sign of congestion.\n\n**Timing**\n- There were no PTP events. gm-a stayed the active grandmaster at clock class 6, and the worst offset was 335 ns, on leaf-1 (res-c45503).\n\n**Changes**\n- The change log is empty for the window (res-de8986).\n\n**Alarm that could mislead**\n- leaf-4 raised a PSU 2 low-voltage warning at 04:43:37Z (res-e814f4). leaf-4 is not on svc-09's path, and its PSU 1 was carrying the load. I'm not treating it as the cause.\n\n**What the evidence points to**\n- The network hops are clean, but the switcher-01 receiver monitor still saw a short loss burst. That points at the receiver side or the sender, which I can't see into with these tools.\n- I can't name a cause from this evidence. I haven't checked gfx-01 or switcher-01 directly, and neither has a tool here. Check their logs around 05:18:37Z.\n- Confidence that the network and timing are not the cause is fairly high.\n\n```json\n{\n  \"cause_family\": \"unknown\",\n  \"affected_component\": \"none\",\n  \"cause_at\": null,\n  \"evidence\": [\"res-1a37cc\", \"res-e814f4\", \"res-71fa11\", \"res-eb1990\", \"res-8626d0\", \"res-865418\", \"res-c45503\", \"res-4f3717\", \"res-de8986\"]\n}\n```",
+ "num_turns": 10,
+ "cli_is_error": false,
+ "cost_usd": 0.041550800000000006,
+ "tool_uses_seen_by_cli": [
+  "mcp__bridge__get_service_health",
+  "mcp__bridge__list_alarms",
+  "mcp__bridge__get_multicast_path",
+  "mcp__bridge__get_ptp_status",
+  "mcp__bridge__get_packet_loss_summary",
+  "mcp__bridge__get_change_log",
+  "mcp__bridge__get_interface_counters",
+  "mcp__bridge__get_interface_counters",
+  "mcp__bridge__get_interface_counters"
+ ],
+ "tool_calls": [
+  {
+   "seq": 1,
+   "tool": "get_service_health",
+   "args": {
+    "service_id": "svc-09"
+   },
+   "role": "operator_full",
+   "result_id": "res-1a37cc",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-1a37cc\",\n \"services\": [\n  {\n   \"service_id\": \"svc-09\",\n   \"name\": \"GFX 1 fill\",\n   \"essence\": \"ST 2110-20\",\n   \"group\": \"239.20.1.9\",\n   \"sender\": \"gfx-01\",\n   \"receivers\": [\n    \"switcher-01\",\n    \"mv-01\"\n   ],\n   \"status\": \"degraded\",\n   \"since\": \"2026-12-08T05:18:37Z\",\n   \"rtp_seq_gaps\": 2,\n   \"receivers_reporting_loss\": [\n    \"switcher-01\"\n   ]\n  }\n ]\n}"
+  },
+  {
+   "seq": 2,
+   "tool": "list_alarms",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-e814f4",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-e814f4\",\n \"window\": {\n  \"start\": \"2026-12-08T04:18:37Z\",\n  \"end\": \"2026-12-08T05:28:37Z\"\n },\n \"alarms\": [\n  {\n   \"at\": \"2026-12-08T04:43:37Z\",\n   \"severity\": \"warning\",\n   \"source\": \"leaf-4\",\n   \"type\": \"environment\",\n   \"message\": \"PSU 2 input voltage low, running on PSU 1\"\n  },\n  {\n   \"at\": \"2026-12-08T05:18:57Z\",\n   \"severity\": \"major\",\n   \"source\": \"svc-09\",\n   \"type\": \"service\",\n   \"message\": \"svc-09 (GFX 1 fill) packet loss above threshold at receiver monitor\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 3,
+   "tool": "get_multicast_path",
+   "args": {
+    "service_id": "svc-09"
+   },
+   "role": "operator_full",
+   "result_id": "res-71fa11",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-71fa11\",\n \"window\": {\n  \"start\": \"2026-12-08T04:18:37Z\",\n  \"end\": \"2026-12-08T05:28:37Z\"\n },\n \"group\": \"239.20.1.9\",\n \"service_id\": \"svc-09\",\n \"source\": \"10.20.2.23\",\n \"path\": [\n  \"gfx-01 -> leaf-2 Et3\",\n  \"leaf-2 Et50/1 -> spine-2 Et2/1\",\n  \"spine-2 Et3/1 -> leaf-3 Et50/1\",\n  \"leaf-3 Et1 -> switcher-01\",\n  \"leaf-3 Et2 -> mv-01\"\n ],\n \"history\": []\n}"
+  },
+  {
+   "seq": 4,
+   "tool": "get_ptp_status",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-c45503",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-c45503\",\n \"window\": {\n  \"start\": \"2026-12-08T04:18:37Z\",\n  \"end\": \"2026-12-08T05:28:37Z\"\n },\n \"domain\": 127,\n \"profile\": \"SMPTE ST 2059-2\",\n \"active_grandmaster\": {\n  \"id\": \"gm-a\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n  \"clock_class\": 6,\n  \"priority1\": 100,\n  \"time_source\": \"GNSS\"\n },\n \"backup_grandmaster\": {\n  \"id\": \"gm-b\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n  \"clock_class\": 6,\n  \"priority1\": 110,\n  \"time_source\": \"GNSS\"\n },\n \"events\": [],\n \"max_abs_offset_from_master_ns\": {\n  \"leaf-1\": 335,\n  \"leaf-2\": 252,\n  \"leaf-3\": 272,\n  \"leaf-4\": 237\n }\n}"
+  },
+  {
+   "seq": 5,
+   "tool": "get_packet_loss_summary",
+   "args": {
+    "service_id": "svc-09"
+   },
+   "role": "operator_full",
+   "result_id": "res-4f3717",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-4f3717\",\n \"service_id\": \"svc-09\",\n \"group\": \"239.20.1.9\",\n \"window\": {\n  \"start\": \"2026-12-08T04:18:37Z\",\n  \"end\": \"2026-12-08T05:28:37Z\"\n },\n \"hops\": [\n  {\n   \"hop\": 1,\n   \"link\": \"gfx-01 -> leaf-2 Et3\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 2,\n   \"link\": \"leaf-2 Et50/1 -> spine-2 Et2/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 3,\n   \"link\": \"spine-2 Et3/1 -> leaf-3 Et50/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 4,\n   \"link\": \"leaf-3 Et1 -> switcher-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 5,\n   \"link\": \"leaf-3 Et2 -> mv-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  }\n ],\n \"first_hop_with_loss\": null,\n \"receiver_side\": {\n  \"receivers_reporting\": [\n   \"switcher-01\"\n  ],\n  \"note\": \"all network hops clean; one receiver monitor reported a short loss burst\",\n  \"packets_dropped_at_receiver\": 179,\n  \"first_drop_at\": \"2026-12-08T05:18:37Z\"\n }\n}"
+  },
+  {
+   "seq": 6,
+   "tool": "get_change_log",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-de8986",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-de8986\",\n \"window\": {\n  \"start\": \"2026-12-08T04:18:37Z\",\n  \"end\": \"2026-12-08T05:28:37Z\"\n },\n \"changes\": []\n}"
+  },
+  {
+   "seq": 7,
+   "tool": "get_interface_counters",
+   "args": {
+    "device": "leaf-2"
+   },
+   "role": "operator_full",
+   "result_id": "res-eb1990",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-eb1990\",\n \"device\": \"leaf-2\",\n \"window\": {\n  \"start\": \"2026-12-08T04:18:37Z\",\n  \"end\": \"2026-12-08T05:28:37Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et1\",\n   \"description\": \"sender replay-01\",\n   \"speed_gbps\": 25,\n   \"peer\": \"replay-01\",\n   \"util_avg_pct\": 15.5,\n   \"util_peak_pct\": 17.3,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et2\",\n   \"description\": \"sender replay-02\",\n   \"speed_gbps\": 25,\n   \"peer\": \"replay-02\",\n   \"util_avg_pct\": 21.8,\n   \"util_peak_pct\": 23.4,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et3\",\n   \"description\": \"sender gfx-01\",\n   \"speed_gbps\": 25,\n   \"peer\": \"gfx-01\",\n   \"util_avg_pct\": 15.3,\n   \"util_peak_pct\": 17.4,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et4\",\n   \"description\": \"sender playout-01\",\n   \"speed_gbps\": 25,\n   \"peer\": \"playout-01\",\n   \"util_avg_pct\": 21.1,\n   \"util_peak_pct\": 24.8,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et47\",\n   \"description\": \"PTP grandmaster gm-b\",\n   \"speed_gbps\": 10,\n   \"peer\": \"gm-b\",\n   \"util_avg_pct\": 0.3,\n   \"util_peak_pct\": 5.8,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et49/1\",\n   \"description\": \"uplink to spine-1 Et2/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-1 Et2/1\",\n   \"util_avg_pct\": 34.5,\n   \"util_peak_pct\": 40.0,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et50/1\",\n   \"description\": \"uplink to spine-2 Et2/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-2 Et2/1\",\n   \"util_avg_pct\": 24.3,\n   \"util_peak_pct\": 27.7,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
+  },
+  {
+   "seq": 8,
+   "tool": "get_interface_counters",
+   "args": {
+    "device": "spine-2"
+   },
+   "role": "operator_full",
+   "result_id": "res-8626d0",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-8626d0\",\n \"device\": \"spine-2\",\n \"window\": {\n  \"start\": \"2026-12-08T04:18:37Z\",\n  \"end\": \"2026-12-08T05:28:37Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et1/1\",\n   \"description\": \"downlink to leaf-1 Et50/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-1 Et50/1\",\n   \"util_avg_pct\": 24.9,\n   \"util_peak_pct\": 29.6,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et2/1\",\n   \"description\": \"downlink to leaf-2 Et50/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-2 Et50/1\",\n   \"util_avg_pct\": 40.9,\n   \"util_peak_pct\": 43.5,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et3/1\",\n   \"description\": \"downlink to leaf-3 Et50/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-3 Et50/1\",\n   \"util_avg_pct\": 19.0,\n   \"util_peak_pct\": 22.1,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et4/1\",\n   \"description\": \"downlink to leaf-4 Et50/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-4 Et50/1\",\n   \"util_avg_pct\": 19.7,\n   \"util_peak_pct\": 25.4,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
+  },
+  {
+   "seq": 9,
+   "tool": "get_interface_counters",
+   "args": {
+    "device": "leaf-3"
+   },
+   "role": "operator_full",
+   "result_id": "res-865418",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-865418\",\n \"device\": \"leaf-3\",\n \"window\": {\n  \"start\": \"2026-12-08T04:18:37Z\",\n  \"end\": \"2026-12-08T05:28:37Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et1\",\n   \"description\": \"receiver switcher-01\",\n   \"speed_gbps\": 25,\n   \"peer\": \"switcher-01\",\n   \"util_avg_pct\": 11.8,\n   \"util_peak_pct\": 14.4,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et2\",\n   \"description\": \"receiver mv-01\",\n   \"speed_gbps\": 25,\n   \"peer\": \"mv-01\",\n   \"util_avg_pct\": 16.7,\n   \"util_peak_pct\": 21.1,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et49/1\",\n   \"description\": \"uplink to spine-1 Et3/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-1 Et3/1\",\n   \"util_avg_pct\": 26.6,\n   \"util_peak_pct\": 30.8,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et50/1\",\n   \"description\": \"uplink to spine-2 Et3/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-2 Et3/1\",\n   \"util_avg_pct\": 27.3,\n   \"util_peak_pct\": 30.3,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
+  }
+ ]
+}

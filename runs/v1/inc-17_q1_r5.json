@@ -1,0 +1,106 @@
+{
+ "run_id": "v1:inc-17:q1:operator_full:r5",
+ "version": "v1",
+ "version_label": "v1 tools only",
+ "model_requested": "claude-sonnet-5-5",
+ "incident_id": "inc-17",
+ "family": "config_change",
+ "qid": "q1",
+ "question_kind": "public",
+ "question": "What changed before this service started reporting packet loss?",
+ "prompt": "Operator console. Selected service: svc-03 (CAM 2 video). Alarm: packet loss above threshold, raised 2026-12-07T22:14:53Z.\n\nQuestion: What changed before this service started reporting packet loss?",
+ "repeat": 5,
+ "role": "operator_full",
+ "tool_description_variant": "baseline",
+ "system_prompt_sha": "b1ed474db594",
+ "inputs_sha256": "135f76f8e3488f0af3a75fcc084fcc10537a0c3aa5efc8c339a8e2540a797247",
+ "started_at": "2026-12-12T13:35:01+00:00",
+ "wall_ms": 10494,
+ "model": "claude-sonnet-5-5",
+ "mcp_status": [
+  "connected"
+ ],
+ "answer": "A configuration change on spine-2 happened before the loss started.\n\n- **22:09:15Z:** ops-mlee made change CHG-4519 on spine-2. It changed the buffer profile on Et3/1 from `media-deep` to `default`.\n- **22:09:42Z:** Et3/1 began logging output discards, 27 seconds after the change. The counter reached 159,092 discards. Et3/1 is the downlink to leaf-3 Et50/1.\n- **22:14:33Z:** svc-03 started losing packets and went degraded. Both receivers, switcher-01 and mv-01, report loss, with 285 RTP sequence gaps.\n- **Where the loss is:** spine-2 Et3/1 to leaf-3 Et50/1 is the first hop with loss, at 2.63% (142,020 of 5.4M packets). The hops before it show no loss, and the hops after it (switcher-01 and mv-01) show no further loss of their own.\n\nOther causes look unlikely:\n- Utilization on Et3/1 is low (23.6% average, 26.5% peak on a 100G link), so the link isn't saturated. The discards fit the shallower default buffer dropping bursts of the camera's traffic.\n- The link has no CRC or input errors and no flaps.\n- The multicast path has no changes.\n- PTP shows no events. Grandmaster gm-a is active and offsets are small.\n- The other change in the window, CHG-4677, was an SNMP and syslog update on leaf-2. It is unrelated to this path.\n\nThe discards start about 5 minutes before the alarm's loss start time of 22:14:33Z. I didn't check why that gap exists. The sequence still fits the buffer change as the cause. Restoring the `media-deep` buffer profile on spine-2 Et3/1 is the likely fix. I haven't made that change, and you should confirm it with ops-mlee first.\n\n```json\n{\n  \"cause_family\": \"config_change\",\n  \"affected_component\": \"spine-2 Et3/1\",\n  \"cause_at\": \"2026-12-07T22:09:15Z\",\n  \"evidence\": [\"res-9adff4\", \"res-d3b170\", \"res-c55abb\", \"res-3a80ea\", \"res-39b7c5\", \"res-ee489b\"]\n}\n```",
+ "num_turns": 7,
+ "cli_is_error": false,
+ "cost_usd": 0.025038299999999996,
+ "tool_uses_seen_by_cli": [
+  "mcp__bridge__get_packet_loss_summary",
+  "mcp__bridge__get_change_log",
+  "mcp__bridge__get_multicast_path",
+  "mcp__bridge__get_ptp_status",
+  "mcp__bridge__get_service_health",
+  "mcp__bridge__get_interface_counters"
+ ],
+ "tool_calls": [
+  {
+   "seq": 1,
+   "tool": "get_packet_loss_summary",
+   "args": {
+    "service_id": "svc-03"
+   },
+   "role": "operator_full",
+   "result_id": "res-c55abb",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-c55abb\",\n \"service_id\": \"svc-03\",\n \"group\": \"239.20.1.3\",\n \"window\": {\n  \"start\": \"2026-12-07T21:14:33Z\",\n  \"end\": \"2026-12-07T22:24:33Z\"\n },\n \"hops\": [\n  {\n   \"hop\": 1,\n   \"link\": \"cam-02 -> leaf-1 Et2\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 2,\n   \"link\": \"leaf-1 Et50/1 -> spine-2 Et1/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 3,\n   \"link\": \"spine-2 Et3/1 -> leaf-3 Et50/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 142020,\n   \"loss_pct\": 2.63,\n   \"first_loss_at\": \"2026-12-07T22:14:33Z\"\n  },\n  {\n   \"hop\": 4,\n   \"link\": \"leaf-3 Et1 -> switcher-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 5,\n   \"link\": \"leaf-3 Et2 -> mv-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  }\n ],\n \"first_hop_with_loss\": \"spine-2 Et3/1 -> leaf-3 Et50/1\",\n \"receiver_side\": null\n}"
+  },
+  {
+   "seq": 2,
+   "tool": "get_change_log",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-9adff4",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-9adff4\",\n \"window\": {\n  \"start\": \"2026-12-07T21:14:33Z\",\n  \"end\": \"2026-12-07T22:24:33Z\"\n },\n \"changes\": [\n  {\n   \"change_id\": \"CHG-4677\",\n   \"at\": \"2026-12-07T21:44:33Z\",\n   \"device\": \"leaf-2\",\n   \"user\": \"ops-kpatel\",\n   \"summary\": \"SNMP community and syslog server address updated\"\n  },\n  {\n   \"change_id\": \"CHG-4519\",\n   \"at\": \"2026-12-07T22:09:15Z\",\n   \"device\": \"spine-2\",\n   \"user\": \"ops-mlee\",\n   \"summary\": \"buffer profile on Et3/1 changed from media-deep to default\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 3,
+   "tool": "get_multicast_path",
+   "args": {
+    "service_id": "svc-03"
+   },
+   "role": "operator_full",
+   "result_id": "res-39b7c5",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-39b7c5\",\n \"window\": {\n  \"start\": \"2026-12-07T21:14:33Z\",\n  \"end\": \"2026-12-07T22:24:33Z\"\n },\n \"group\": \"239.20.1.3\",\n \"service_id\": \"svc-03\",\n \"source\": \"10.20.1.12\",\n \"path\": [\n  \"cam-02 -> leaf-1 Et2\",\n  \"leaf-1 Et50/1 -> spine-2 Et1/1\",\n  \"spine-2 Et3/1 -> leaf-3 Et50/1\",\n  \"leaf-3 Et1 -> switcher-01\",\n  \"leaf-3 Et2 -> mv-01\"\n ],\n \"history\": []\n}"
+  },
+  {
+   "seq": 4,
+   "tool": "get_ptp_status",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-ee489b",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-ee489b\",\n \"window\": {\n  \"start\": \"2026-12-07T21:14:33Z\",\n  \"end\": \"2026-12-07T22:24:33Z\"\n },\n \"domain\": 127,\n \"profile\": \"SMPTE ST 2059-2\",\n \"active_grandmaster\": {\n  \"id\": \"gm-a\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n  \"clock_class\": 6,\n  \"priority1\": 100,\n  \"time_source\": \"GNSS\"\n },\n \"backup_grandmaster\": {\n  \"id\": \"gm-b\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n  \"clock_class\": 6,\n  \"priority1\": 110,\n  \"time_source\": \"GNSS\"\n },\n \"events\": [],\n \"max_abs_offset_from_master_ns\": {\n  \"leaf-1\": 90,\n  \"leaf-2\": 322,\n  \"leaf-3\": 94,\n  \"leaf-4\": 368\n }\n}"
+  },
+  {
+   "seq": 5,
+   "tool": "get_service_health",
+   "args": {
+    "service_id": "svc-03"
+   },
+   "role": "operator_full",
+   "result_id": "res-3a80ea",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-3a80ea\",\n \"services\": [\n  {\n   \"service_id\": \"svc-03\",\n   \"name\": \"CAM 2 video\",\n   \"essence\": \"ST 2110-20\",\n   \"group\": \"239.20.1.3\",\n   \"sender\": \"cam-02\",\n   \"receivers\": [\n    \"switcher-01\",\n    \"mv-01\"\n   ],\n   \"status\": \"degraded\",\n   \"since\": \"2026-12-07T22:14:33Z\",\n   \"rtp_seq_gaps\": 285,\n   \"receivers_reporting_loss\": [\n    \"switcher-01\",\n    \"mv-01\"\n   ]\n  }\n ]\n}"
+  },
+  {
+   "seq": 6,
+   "tool": "get_interface_counters",
+   "args": {
+    "device": "spine-2",
+    "interface": "Et3/1"
+   },
+   "role": "operator_full",
+   "result_id": "res-d3b170",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-d3b170\",\n \"device\": \"spine-2\",\n \"window\": {\n  \"start\": \"2026-12-07T21:14:33Z\",\n  \"end\": \"2026-12-07T22:24:33Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et3/1\",\n   \"description\": \"downlink to leaf-3 Et50/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-3 Et50/1\",\n   \"util_avg_pct\": 23.6,\n   \"util_peak_pct\": 26.5,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 159092,\n   \"first_error_at\": \"2026-12-07T22:09:42Z\",\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
+  }
+ ]
+}

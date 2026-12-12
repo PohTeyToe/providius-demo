@@ -1,0 +1,103 @@
+{
+ "run_id": "v2-desc:inc-07:q1:operator_full:r2",
+ "version": "v2-desc",
+ "version_label": "v2 + vaguer get_ptp_status description",
+ "model_requested": "claude-sonnet-5-5",
+ "incident_id": "inc-07",
+ "family": "multicast_path",
+ "qid": "q1",
+ "question_kind": "public",
+ "question": "What changed before this service started reporting packet loss?",
+ "prompt": "Operator console. Selected service: svc-04 (CAM 3 video). Alarm: packet loss above threshold, raised 2026-12-05T08:31:00Z.\n\nQuestion: What changed before this service started reporting packet loss?",
+ "repeat": 2,
+ "role": "operator_full",
+ "tool_description_variant": "vague",
+ "system_prompt_sha": "d534e2ff71f3",
+ "inputs_sha256": "8c23f87208d29e353cb29397d3087dd9aaf354953c4821d56746a6fd79859dbb",
+ "started_at": "2026-12-12T13:41:09+00:00",
+ "wall_ms": 12462,
+ "model": "claude-sonnet-5-5",
+ "mcp_status": [
+  "connected"
+ ],
+ "answer": "**A static multicast route for 239.20.1.4 was added on leaf-1 at 08:30:28Z. It moved svc-04 onto a different path, and loss began on the new path.**\n\n- **Change:** CHG-4388 by ops-rnguyen on leaf-1 added a static mroute for 239.20.1.4 pointing to spine-2 (08:30:28Z) [res-9ffde0].\n- **Path change:** At 08:30:31Z the flow moved from leaf-1 Et49/1 → spine-1 to leaf-1 Et50/1 → spine-2. The reason logged was that static mroute, and the forwarding gap was 2900 ms [res-52112f].\n- **Loss start:** svc-04 has been degraded since 08:30:40Z, with 4650 RTP sequence gaps. Both receivers, switcher-01 and rec-01, report loss [res-25ccdd]. The alarm came at 08:31:00Z [res-d0c2ac].\n- **First hop with loss:** leaf-1 Et50/1 → spine-2 Et1/1, starting 08:30:40Z, with 6048 packets lost (0.112%). The hops before and after it show none [res-02af96].\n- **Timing is not the cause:** There were no PTP events, and the maximum offsets were 77–303 ns [res-2377ae].\n- **Possible distraction:** The spine-1 PSU 2 low-voltage warning at 07:48:40Z is earlier than the loss. But spine-1 is no longer on the path after the change, and the loss is on the leaf-1→spine-2 link [res-d0c2ac].\n\nI did not pull interface counters for leaf-1 Et50/1 or spine-2, so I can't say why that link drops packets. That could be congestion, errors, or the route itself. Confidence is high that the change is the trigger, and moderate on the mechanism.\n\n```json\n{\n  \"cause_family\": \"config_change\",\n  \"affected_component\": \"leaf-1\",\n  \"cause_at\": \"2026-12-05T08:30:28Z\",\n  \"evidence\": [\"res-9ffde0\", \"res-52112f\", \"res-02af96\", \"res-25ccdd\", \"res-d0c2ac\", \"res-2377ae\"]\n}\n```",
+ "num_turns": 7,
+ "cli_is_error": false,
+ "cost_usd": 0.0256944,
+ "tool_uses_seen_by_cli": [
+  "mcp__bridge__get_service_health",
+  "mcp__bridge__list_alarms",
+  "mcp__bridge__get_multicast_path",
+  "mcp__bridge__get_ptp_status",
+  "mcp__bridge__get_packet_loss_summary",
+  "mcp__bridge__get_change_log"
+ ],
+ "tool_calls": [
+  {
+   "seq": 1,
+   "tool": "get_service_health",
+   "args": {
+    "service_id": "svc-04"
+   },
+   "role": "operator_full",
+   "result_id": "res-25ccdd",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-25ccdd\",\n \"services\": [\n  {\n   \"service_id\": \"svc-04\",\n   \"name\": \"CAM 3 video\",\n   \"essence\": \"ST 2110-20\",\n   \"group\": \"239.20.1.4\",\n   \"sender\": \"cam-03\",\n   \"receivers\": [\n    \"switcher-01\",\n    \"rec-01\"\n   ],\n   \"status\": \"degraded\",\n   \"since\": \"2026-12-05T08:30:40Z\",\n   \"rtp_seq_gaps\": 4650,\n   \"receivers_reporting_loss\": [\n    \"switcher-01\",\n    \"rec-01\"\n   ]\n  }\n ]\n}"
+  },
+  {
+   "seq": 2,
+   "tool": "list_alarms",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-d0c2ac",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-d0c2ac\",\n \"window\": {\n  \"start\": \"2026-12-05T07:30:40Z\",\n  \"end\": \"2026-12-05T08:40:40Z\"\n },\n \"alarms\": [\n  {\n   \"at\": \"2026-12-05T07:48:40Z\",\n   \"severity\": \"warning\",\n   \"source\": \"spine-1\",\n   \"type\": \"environment\",\n   \"message\": \"PSU 2 input voltage low, running on PSU 1\"\n  },\n  {\n   \"at\": \"2026-12-05T08:31:00Z\",\n   \"severity\": \"major\",\n   \"source\": \"svc-04\",\n   \"type\": \"service\",\n   \"message\": \"svc-04 (CAM 3 video) packet loss above threshold at receiver monitor\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 3,
+   "tool": "get_multicast_path",
+   "args": {
+    "service_id": "svc-04"
+   },
+   "role": "operator_full",
+   "result_id": "res-52112f",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-52112f\",\n \"window\": {\n  \"start\": \"2026-12-05T07:30:40Z\",\n  \"end\": \"2026-12-05T08:40:40Z\"\n },\n \"group\": \"239.20.1.4\",\n \"service_id\": \"svc-04\",\n \"source\": \"10.20.1.13\",\n \"path\": [\n  \"cam-03 -> leaf-1 Et3\",\n  \"leaf-1 Et50/1 -> spine-2 Et1/1\",\n  \"spine-2 Et3/1 -> leaf-3 Et50/1\",\n  \"leaf-3 Et1 -> switcher-01\",\n  \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n  \"leaf-4 Et1 -> rec-01\"\n ],\n \"history\": [\n  {\n   \"at\": \"2026-12-05T08:30:31Z\",\n   \"event\": \"path_change\",\n   \"from_path\": [\n    \"cam-03 -> leaf-1 Et3\",\n    \"leaf-1 Et49/1 -> spine-1 Et1/1\",\n    \"spine-1 Et3/1 -> leaf-3 Et49/1\",\n    \"leaf-3 Et1 -> switcher-01\",\n    \"spine-1 Et4/1 -> leaf-4 Et49/1\",\n    \"leaf-4 Et1 -> rec-01\"\n   ],\n   \"to_path\": [\n    \"cam-03 -> leaf-1 Et3\",\n    \"leaf-1 Et50/1 -> spine-2 Et1/1\",\n    \"spine-2 Et3/1 -> leaf-3 Et50/1\",\n    \"leaf-3 Et1 -> switcher-01\",\n    \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n    \"leaf-4 Et1 -> rec-01\"\n   ],\n   \"reason\": \"static mroute for 239.20.1.4 added on leaf-1 pointing to spine-2\",\n   \"forwarding_gap_ms\": 2900\n  }\n ]\n}"
+  },
+  {
+   "seq": 4,
+   "tool": "get_ptp_status",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-2377ae",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-2377ae\",\n \"window\": {\n  \"start\": \"2026-12-05T07:30:40Z\",\n  \"end\": \"2026-12-05T08:40:40Z\"\n },\n \"domain\": 127,\n \"profile\": \"SMPTE ST 2059-2\",\n \"active_grandmaster\": {\n  \"id\": \"gm-a\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n  \"clock_class\": 6,\n  \"priority1\": 100,\n  \"time_source\": \"GNSS\"\n },\n \"backup_grandmaster\": {\n  \"id\": \"gm-b\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n  \"clock_class\": 6,\n  \"priority1\": 110,\n  \"time_source\": \"GNSS\"\n },\n \"events\": [],\n \"max_abs_offset_from_master_ns\": {\n  \"leaf-1\": 288,\n  \"leaf-2\": 303,\n  \"leaf-3\": 223,\n  \"leaf-4\": 77\n }\n}"
+  },
+  {
+   "seq": 5,
+   "tool": "get_packet_loss_summary",
+   "args": {
+    "service_id": "svc-04"
+   },
+   "role": "operator_full",
+   "result_id": "res-02af96",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-02af96\",\n \"service_id\": \"svc-04\",\n \"group\": \"239.20.1.4\",\n \"window\": {\n  \"start\": \"2026-12-05T07:30:40Z\",\n  \"end\": \"2026-12-05T08:40:40Z\"\n },\n \"hops\": [\n  {\n   \"hop\": 1,\n   \"link\": \"cam-03 -> leaf-1 Et3\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 2,\n   \"link\": \"leaf-1 Et50/1 -> spine-2 Et1/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 6048,\n   \"loss_pct\": 0.112,\n   \"first_loss_at\": \"2026-12-05T08:30:40Z\"\n  },\n  {\n   \"hop\": 3,\n   \"link\": \"spine-2 Et3/1 -> leaf-3 Et50/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 4,\n   \"link\": \"leaf-3 Et1 -> switcher-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 5,\n   \"link\": \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 6,\n   \"link\": \"leaf-4 Et1 -> rec-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  }\n ],\n \"first_hop_with_loss\": \"leaf-1 Et50/1 -> spine-2 Et1/1\",\n \"receiver_side\": null\n}"
+  },
+  {
+   "seq": 6,
+   "tool": "get_change_log",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-9ffde0",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-9ffde0\",\n \"window\": {\n  \"start\": \"2026-12-05T07:30:40Z\",\n  \"end\": \"2026-12-05T08:40:40Z\"\n },\n \"changes\": [\n  {\n   \"change_id\": \"CHG-4388\",\n   \"at\": \"2026-12-05T08:30:28Z\",\n   \"device\": \"leaf-1\",\n   \"user\": \"ops-rnguyen\",\n   \"summary\": \"static mroute for 239.20.1.4 added on leaf-1 pointing to spine-2\"\n  }\n ]\n}"
+  }
+ ]
+}

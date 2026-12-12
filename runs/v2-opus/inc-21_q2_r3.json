@@ -1,0 +1,161 @@
+{
+ "run_id": "v2-opus:inc-21:q2:operator_full:r3",
+ "version": "v2-opus",
+ "version_label": "v2 on claude-opus-5-5",
+ "model_requested": "claude-opus-5-5",
+ "incident_id": "inc-21",
+ "family": "sender_fault",
+ "qid": "q2",
+ "question_kind": "paraphrase",
+ "question": "Something broke GFX 1 key around 16:06 UTC. Walk me through what changed before the loss began.",
+ "prompt": "Operator console. Selected service: svc-08 (GFX 1 key). Alarm: packet loss above threshold, raised 2026-12-08T16:07:04Z.\n\nQuestion: Something broke GFX 1 key around 16:06 UTC. Walk me through what changed before the loss began.",
+ "repeat": 3,
+ "role": "operator_full",
+ "tool_description_variant": "baseline",
+ "system_prompt_sha": "d534e2ff71f3",
+ "inputs_sha256": "05b2b3de68fa36a2e9e3a03cbe356c10f2d704664a49f5564298980bedd49acd",
+ "started_at": "2026-12-12T14:09:31+00:00",
+ "wall_ms": 22807,
+ "model": "claude-opus-5-5",
+ "mcp_status": [
+  "connected"
+ ],
+ "answer": "I found no network, timing or configuration change before the loss. The loss starts at the sender, gfx-01, before its traffic reaches the network.\n\n**When and who sees it**\n- svc-08 has been degraded since 16:06:44Z, with 934 RTP sequence gaps. Both receivers, switcher-01 and mv-01, report loss (res-8dbe06).\n- The only alarm in the hour before is the service alarm itself at 16:07:04Z (res-229d3f). No switch or link alarms come before it.\n\n**Where the loss starts**\n- The first hop with loss is gfx-01 → leaf-2 Et3. It loses 25,380 packets (0.47%), starting at 16:06:44Z (res-e8de64).\n- Every hop after that loses exactly the same 25,380 packets from the same moment (res-e8de64). The network passes on the loss but doesn't add any.\n\n**Network: nothing changed**\n- The multicast path for 239.20.1.8 runs leaf-2 → spine-1 → leaf-3, and it didn't change in the window (res-278b44).\n- The sender port, leaf-2 Et3, shows 0 CRC errors, 0 input errors, 0 discards, no link flaps, and a peak utilization of 12.2% (res-942a6e). So the gaps were already in the stream when it reached the switch; they weren't caused by a bad link.\n- spine-1 (res-0c63de) and leaf-3 (res-e70a04) are also clean on every port on the path, with no errors or discards.\n\n**Timing: nothing changed**\n- gm-a stayed the active grandmaster at clock class 6. There were no grandmaster or clock class changes, and the worst offset was 201 ns on leaf-3 (res-25df6b).\n\n**Configuration: one change, but it didn't cause this**\n- The only change is CHG-4699 at 16:14:44Z on leaf-3: an interface description update on Et12, a spare port (res-aa2b8e). It happened about 8 minutes after the loss began, on a port that isn't on the service's path, so it can't be the cause. Don't let it mislead you.\n\n**What this means:** the most likely cause is a fault in gfx-01 itself, which is sending a stream with gaps. I can't see inside gfx-01: none of my tools give the sender's own logs or status. So this conclusion comes from ruling out the network, timing and config, not from seeing a sender event directly. Confidence is moderate. 16:06:44Z is when the loss began, not a separately observed sender event. Next step: check gfx-01's output, its NIC, and its logs around 16:06:44Z.\n\n```json\n{\n  \"cause_family\": \"sender_fault\",\n  \"affected_component\": \"gfx-01\",\n  \"cause_at\": \"2026-12-08T16:06:44Z\",\n  \"evidence\": [\"res-8dbe06\", \"res-229d3f\", \"res-278b44\", \"res-942a6e\", \"res-0c63de\", \"res-e70a04\", \"res-25df6b\", \"res-e8de64\", \"res-aa2b8e\"]\n}\n```",
+ "num_turns": 10,
+ "cli_is_error": false,
+ "cost_usd": 0.10344510000000001,
+ "tool_uses_seen_by_cli": [
+  "mcp__bridge__get_service_health",
+  "mcp__bridge__list_alarms",
+  "mcp__bridge__get_multicast_path",
+  "mcp__bridge__get_ptp_status",
+  "mcp__bridge__get_packet_loss_summary",
+  "mcp__bridge__get_change_log",
+  "mcp__bridge__get_interface_counters",
+  "mcp__bridge__get_interface_counters",
+  "mcp__bridge__get_interface_counters"
+ ],
+ "tool_calls": [
+  {
+   "seq": 1,
+   "tool": "get_service_health",
+   "args": {
+    "service_id": "svc-08"
+   },
+   "role": "operator_full",
+   "result_id": "res-8dbe06",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-8dbe06\",\n \"services\": [\n  {\n   \"service_id\": \"svc-08\",\n   \"name\": \"GFX 1 key\",\n   \"essence\": \"ST 2110-20\",\n   \"group\": \"239.20.1.8\",\n   \"sender\": \"gfx-01\",\n   \"receivers\": [\n    \"switcher-01\",\n    \"mv-01\"\n   ],\n   \"status\": \"degraded\",\n   \"since\": \"2026-12-08T16:06:44Z\",\n   \"rtp_seq_gaps\": 934,\n   \"receivers_reporting_loss\": [\n    \"switcher-01\",\n    \"mv-01\"\n   ]\n  }\n ]\n}"
+  },
+  {
+   "seq": 2,
+   "tool": "list_alarms",
+   "args": {
+    "start": "2026-12-08T15:07:04Z",
+    "end": "2026-12-08T16:17:04Z"
+   },
+   "role": "operator_full",
+   "result_id": "res-229d3f",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-229d3f\",\n \"window\": {\n  \"start\": \"2026-12-08T15:07:04Z\",\n  \"end\": \"2026-12-08T16:17:04Z\"\n },\n \"alarms\": [\n  {\n   \"at\": \"2026-12-08T16:07:04Z\",\n   \"severity\": \"major\",\n   \"source\": \"svc-08\",\n   \"type\": \"service\",\n   \"message\": \"svc-08 (GFX 1 key) packet loss above threshold at receiver monitor\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 3,
+   "tool": "get_multicast_path",
+   "args": {
+    "service_id": "svc-08",
+    "start": "2026-12-08T15:07:04Z",
+    "end": "2026-12-08T16:17:04Z"
+   },
+   "role": "operator_full",
+   "result_id": "res-278b44",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-278b44\",\n \"window\": {\n  \"start\": \"2026-12-08T15:07:04Z\",\n  \"end\": \"2026-12-08T16:17:04Z\"\n },\n \"group\": \"239.20.1.8\",\n \"service_id\": \"svc-08\",\n \"source\": \"10.20.2.23\",\n \"path\": [\n  \"gfx-01 -> leaf-2 Et3\",\n  \"leaf-2 Et49/1 -> spine-1 Et2/1\",\n  \"spine-1 Et3/1 -> leaf-3 Et49/1\",\n  \"leaf-3 Et1 -> switcher-01\",\n  \"leaf-3 Et2 -> mv-01\"\n ],\n \"history\": []\n}"
+  },
+  {
+   "seq": 4,
+   "tool": "get_ptp_status",
+   "args": {
+    "start": "2026-12-08T15:07:04Z",
+    "end": "2026-12-08T16:17:04Z"
+   },
+   "role": "operator_full",
+   "result_id": "res-25df6b",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-25df6b\",\n \"window\": {\n  \"start\": \"2026-12-08T15:07:04Z\",\n  \"end\": \"2026-12-08T16:17:04Z\"\n },\n \"domain\": 127,\n \"profile\": \"SMPTE ST 2059-2\",\n \"active_grandmaster\": {\n  \"id\": \"gm-a\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n  \"clock_class\": 6,\n  \"priority1\": 100,\n  \"time_source\": \"GNSS\"\n },\n \"backup_grandmaster\": {\n  \"id\": \"gm-b\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n  \"clock_class\": 6,\n  \"priority1\": 110,\n  \"time_source\": \"GNSS\"\n },\n \"events\": [],\n \"max_abs_offset_from_master_ns\": {\n  \"leaf-1\": 65,\n  \"leaf-2\": 129,\n  \"leaf-3\": 201,\n  \"leaf-4\": 194\n }\n}"
+  },
+  {
+   "seq": 5,
+   "tool": "get_packet_loss_summary",
+   "args": {
+    "service_id": "svc-08",
+    "start": "2026-12-08T15:07:04Z",
+    "end": "2026-12-08T16:17:04Z"
+   },
+   "role": "operator_full",
+   "result_id": "res-e8de64",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-e8de64\",\n \"service_id\": \"svc-08\",\n \"group\": \"239.20.1.8\",\n \"window\": {\n  \"start\": \"2026-12-08T15:07:04Z\",\n  \"end\": \"2026-12-08T16:17:04Z\"\n },\n \"hops\": [\n  {\n   \"hop\": 1,\n   \"link\": \"gfx-01 -> leaf-2 Et3\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 25380,\n   \"loss_pct\": 0.47,\n   \"first_loss_at\": \"2026-12-08T16:06:44Z\"\n  },\n  {\n   \"hop\": 2,\n   \"link\": \"leaf-2 Et49/1 -> spine-1 Et2/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 25380,\n   \"loss_pct\": 0.47,\n   \"first_loss_at\": \"2026-12-08T16:06:44Z\"\n  },\n  {\n   \"hop\": 3,\n   \"link\": \"spine-1 Et3/1 -> leaf-3 Et49/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 25380,\n   \"loss_pct\": 0.47,\n   \"first_loss_at\": \"2026-12-08T16:06:44Z\"\n  },\n  {\n   \"hop\": 4,\n   \"link\": \"leaf-3 Et1 -> switcher-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 25380,\n   \"loss_pct\": 0.47,\n   \"first_loss_at\": \"2026-12-08T16:06:44Z\"\n  },\n  {\n   \"hop\": 5,\n   \"link\": \"leaf-3 Et2 -> mv-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 25380,\n   \"loss_pct\": 0.47,\n   \"first_loss_at\": \"2026-12-08T16:06:44Z\"\n  }\n ],\n \"first_hop_with_loss\": \"gfx-01 -> leaf-2 Et3\",\n \"receiver_side\": null\n}"
+  },
+  {
+   "seq": 6,
+   "tool": "get_change_log",
+   "args": {
+    "start": "2026-12-08T15:07:04Z",
+    "end": "2026-12-08T16:17:04Z"
+   },
+   "role": "operator_full",
+   "result_id": "res-aa2b8e",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-aa2b8e\",\n \"window\": {\n  \"start\": \"2026-12-08T15:07:04Z\",\n  \"end\": \"2026-12-08T16:17:04Z\"\n },\n \"changes\": [\n  {\n   \"change_id\": \"CHG-4699\",\n   \"at\": \"2026-12-08T16:14:44Z\",\n   \"device\": \"leaf-3\",\n   \"user\": \"ops-mlee\",\n   \"summary\": \"interface description updated on Et12 (spare port)\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 7,
+   "tool": "get_interface_counters",
+   "args": {
+    "device": "leaf-2",
+    "start": "2026-12-08T15:07:04Z",
+    "end": "2026-12-08T16:17:04Z"
+   },
+   "role": "operator_full",
+   "result_id": "res-942a6e",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-942a6e\",\n \"device\": \"leaf-2\",\n \"window\": {\n  \"start\": \"2026-12-08T15:07:04Z\",\n  \"end\": \"2026-12-08T16:17:04Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et1\",\n   \"description\": \"sender replay-01\",\n   \"speed_gbps\": 25,\n   \"peer\": \"replay-01\",\n   \"util_avg_pct\": 11.5,\n   \"util_peak_pct\": 15.6,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et2\",\n   \"description\": \"sender replay-02\",\n   \"speed_gbps\": 25,\n   \"peer\": \"replay-02\",\n   \"util_avg_pct\": 9.1,\n   \"util_peak_pct\": 13.1,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et3\",\n   \"description\": \"sender gfx-01\",\n   \"speed_gbps\": 25,\n   \"peer\": \"gfx-01\",\n   \"util_avg_pct\": 10.3,\n   \"util_peak_pct\": 12.2,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et4\",\n   \"description\": \"sender playout-01\",\n   \"speed_gbps\": 25,\n   \"peer\": \"playout-01\",\n   \"util_avg_pct\": 12.7,\n   \"util_peak_pct\": 15.0,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et47\",\n   \"description\": \"PTP grandmaster gm-b\",\n   \"speed_gbps\": 10,\n   \"peer\": \"gm-b\",\n   \"util_avg_pct\": 0.1,\n   \"util_peak_pct\": 4.3,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et49/1\",\n   \"description\": \"uplink to spine-1 Et2/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-1 Et2/1\",\n   \"util_avg_pct\": 29.5,\n   \"util_peak_pct\": 35.3,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et50/1\",\n   \"description\": \"uplink to spine-2 Et2/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-2 Et2/1\",\n   \"util_avg_pct\": 37.2,\n   \"util_peak_pct\": 38.6,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
+  },
+  {
+   "seq": 8,
+   "tool": "get_interface_counters",
+   "args": {
+    "device": "spine-1",
+    "start": "2026-12-08T15:07:04Z",
+    "end": "2026-12-08T16:17:04Z"
+   },
+   "role": "operator_full",
+   "result_id": "res-0c63de",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-0c63de\",\n \"device\": \"spine-1\",\n \"window\": {\n  \"start\": \"2026-12-08T15:07:04Z\",\n  \"end\": \"2026-12-08T16:17:04Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et1/1\",\n   \"description\": \"downlink to leaf-1 Et49/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-1 Et49/1\",\n   \"util_avg_pct\": 43.0,\n   \"util_peak_pct\": 44.5,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et2/1\",\n   \"description\": \"downlink to leaf-2 Et49/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-2 Et49/1\",\n   \"util_avg_pct\": 22.1,\n   \"util_peak_pct\": 23.5,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et3/1\",\n   \"description\": \"downlink to leaf-3 Et49/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-3 Et49/1\",\n   \"util_avg_pct\": 43.2,\n   \"util_peak_pct\": 49.1,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et4/1\",\n   \"description\": \"downlink to leaf-4 Et49/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"leaf-4 Et49/1\",\n   \"util_avg_pct\": 32.9,\n   \"util_peak_pct\": 36.9,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
+  },
+  {
+   "seq": 9,
+   "tool": "get_interface_counters",
+   "args": {
+    "device": "leaf-3",
+    "start": "2026-12-08T15:07:04Z",
+    "end": "2026-12-08T16:17:04Z"
+   },
+   "role": "operator_full",
+   "result_id": "res-e70a04",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-e70a04\",\n \"device\": \"leaf-3\",\n \"window\": {\n  \"start\": \"2026-12-08T15:07:04Z\",\n  \"end\": \"2026-12-08T16:17:04Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et1\",\n   \"description\": \"receiver switcher-01\",\n   \"speed_gbps\": 25,\n   \"peer\": \"switcher-01\",\n   \"util_avg_pct\": 21.8,\n   \"util_peak_pct\": 27.4,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et2\",\n   \"description\": \"receiver mv-01\",\n   \"speed_gbps\": 25,\n   \"peer\": \"mv-01\",\n   \"util_avg_pct\": 19.2,\n   \"util_peak_pct\": 21.4,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et49/1\",\n   \"description\": \"uplink to spine-1 Et3/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-1 Et3/1\",\n   \"util_avg_pct\": 31.2,\n   \"util_peak_pct\": 36.8,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  },\n  {\n   \"interface\": \"Et50/1\",\n   \"description\": \"uplink to spine-2 Et3/1\",\n   \"speed_gbps\": 100,\n   \"peer\": \"spine-2 Et3/1\",\n   \"util_avg_pct\": 40.2,\n   \"util_peak_pct\": 46.0,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
+  }
+ ]
+}

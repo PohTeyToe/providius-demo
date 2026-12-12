@@ -1,0 +1,159 @@
+{
+ "run_id": "v3:inc-11:q1:operator_full:r5",
+ "version": "v3",
+ "version_label": "v3 label agrees with prose",
+ "model_requested": "claude-sonnet-5-5",
+ "incident_id": "inc-11",
+ "family": "crc_errors",
+ "qid": "q1",
+ "question_kind": "public",
+ "question": "What changed before this service started reporting packet loss?",
+ "prompt": "Operator console. Selected service: svc-10 (PLAYOUT 1 video). Alarm: packet loss above threshold, raised 2026-12-07T07:58:23Z.\n\nQuestion: What changed before this service started reporting packet loss?",
+ "repeat": 5,
+ "role": "operator_full",
+ "tool_description_variant": "baseline",
+ "system_prompt_sha": "9004583c821f",
+ "inputs_sha256": "d32cdb85d8007b00081b396b3741c6cab0e8880c29d14bfaf95648a39c44ab29",
+ "started_at": "2026-12-12T13:49:56+00:00",
+ "wall_ms": 17515,
+ "model": "claude-sonnet-5-5",
+ "mcp_status": [
+  "connected"
+ ],
+ "answer": "**Most likely cause: CRC errors on the spine-2 → leaf-4 link. I'm only moderately confident, because I couldn't read the interface counters.**\n\n- **Loss start:** svc-10 has been degraded since 07:58:03Z. rec-01 and enc-01 both report loss, with 2599 RTP sequence gaps [res-746262].\n- **First hop with loss:** the first loss is on spine-2 Et4/1 → leaf-4 Et50/1, starting at 07:58:03Z. It shows 35,640 packets lost (0.66%) [res-9aa6bb]. The hops before it (playout-01 → leaf-2 → spine-2) show no loss. The hops after it (leaf-4 → rec-01 and leaf-4 → enc-01) also show none [res-9aa6bb]. Both receivers hang off leaf-4, so they see the same loss.\n- **Earlier warning:** leaf-4 Et50/1 raised a \"input CRC error rate above threshold\" alarm at 07:56:22Z, about 2 minutes before the loss [res-b34293]. That interface is on svc-10's path [res-d073a1]. Together with the first-loss hop, this points to a bad link or optic on that hop.\n- **Counters missing:** the interface counters for leaf-4 Et50/1 and spine-2 Et4/1 came back truncated, twice [res-11277d, res-2501ce, res-314196, res-3a2b78]. I can't give CRC counts or utilization, and I can't confirm the CRC errors began exactly at 07:56:22Z.\n- **Ruled out:**\n  - **Multicast path:** there were no path changes in the window [res-d073a1].\n  - **Timing:** there were no PTP events, and the active grandmaster was unchanged [res-156848].\n  - **Config:** there were no configuration changes [res-66ee2a].\n- **Unrelated alarm:** the spine-1 PSU 2 low-voltage warning at 07:11:03Z is on a device that isn't on this service's path, so it shouldn't mislead you [res-b34293, res-d073a1].\n\n```json\n{\n  \"cause_family\": \"crc_errors\",\n  \"affected_component\": \"leaf-4 Et50/1\",\n  \"cause_at\": \"2026-12-07T07:56:22Z\",\n  \"evidence\": [\"res-746262\", \"res-b34293\", \"res-d073a1\", \"res-9aa6bb\", \"res-156848\", \"res-66ee2a\", \"res-11277d\", \"res-2501ce\", \"res-314196\", \"res-3a2b78\"]\n}\n```",
+ "num_turns": 11,
+ "cli_is_error": false,
+ "cost_usd": 0.0332094,
+ "tool_uses_seen_by_cli": [
+  "mcp__bridge__get_service_health",
+  "mcp__bridge__list_alarms",
+  "mcp__bridge__get_multicast_path",
+  "mcp__bridge__get_ptp_status",
+  "mcp__bridge__get_packet_loss_summary",
+  "mcp__bridge__get_change_log",
+  "mcp__bridge__get_interface_counters",
+  "mcp__bridge__get_interface_counters",
+  "mcp__bridge__get_interface_counters",
+  "mcp__bridge__get_interface_counters"
+ ],
+ "tool_calls": [
+  {
+   "seq": 1,
+   "tool": "get_service_health",
+   "args": {
+    "service_id": "svc-10"
+   },
+   "role": "operator_full",
+   "result_id": "res-746262",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-746262\",\n \"services\": [\n  {\n   \"service_id\": \"svc-10\",\n   \"name\": \"PLAYOUT 1 video\",\n   \"essence\": \"ST 2110-20\",\n   \"group\": \"239.20.1.10\",\n   \"sender\": \"playout-01\",\n   \"receivers\": [\n    \"rec-01\",\n    \"enc-01\"\n   ],\n   \"status\": \"degraded\",\n   \"since\": \"2026-12-07T07:58:03Z\",\n   \"rtp_seq_gaps\": 2599,\n   \"receivers_reporting_loss\": [\n    \"rec-01\",\n    \"enc-01\"\n   ]\n  }\n ]\n}"
+  },
+  {
+   "seq": 2,
+   "tool": "list_alarms",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-b34293",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-b34293\",\n \"window\": {\n  \"start\": \"2026-12-07T06:58:03Z\",\n  \"end\": \"2026-12-07T08:08:03Z\"\n },\n \"alarms\": [\n  {\n   \"at\": \"2026-12-07T07:11:03Z\",\n   \"severity\": \"warning\",\n   \"source\": \"spine-1\",\n   \"type\": \"environment\",\n   \"message\": \"PSU 2 input voltage low, running on PSU 1\"\n  },\n  {\n   \"at\": \"2026-12-07T07:56:22Z\",\n   \"severity\": \"minor\",\n   \"source\": \"leaf-4 Et50/1\",\n   \"type\": \"interface\",\n   \"message\": \"input CRC error rate above threshold\"\n  },\n  {\n   \"at\": \"2026-12-07T07:58:23Z\",\n   \"severity\": \"major\",\n   \"source\": \"svc-10\",\n   \"type\": \"service\",\n   \"message\": \"svc-10 (PLAYOUT 1 video) packet loss above threshold at receiver monitor\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 3,
+   "tool": "get_multicast_path",
+   "args": {
+    "service_id": "svc-10"
+   },
+   "role": "operator_full",
+   "result_id": "res-d073a1",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-d073a1\",\n \"window\": {\n  \"start\": \"2026-12-07T06:58:03Z\",\n  \"end\": \"2026-12-07T08:08:03Z\"\n },\n \"group\": \"239.20.1.10\",\n \"service_id\": \"svc-10\",\n \"source\": \"10.20.2.24\",\n \"path\": [\n  \"playout-01 -> leaf-2 Et4\",\n  \"leaf-2 Et50/1 -> spine-2 Et2/1\",\n  \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n  \"leaf-4 Et1 -> rec-01\",\n  \"leaf-4 Et2 -> enc-01\"\n ],\n \"history\": []\n}"
+  },
+  {
+   "seq": 4,
+   "tool": "get_ptp_status",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-156848",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-156848\",\n \"window\": {\n  \"start\": \"2026-12-07T06:58:03Z\",\n  \"end\": \"2026-12-07T08:08:03Z\"\n },\n \"domain\": 127,\n \"profile\": \"SMPTE ST 2059-2\",\n \"active_grandmaster\": {\n  \"id\": \"gm-a\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n  \"clock_class\": 6,\n  \"priority1\": 100,\n  \"time_source\": \"GNSS\"\n },\n \"backup_grandmaster\": {\n  \"id\": \"gm-b\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n  \"clock_class\": 6,\n  \"priority1\": 110,\n  \"time_source\": \"GNSS\"\n },\n \"events\": [],\n \"max_abs_offset_from_master_ns\": {\n  \"leaf-1\": 234,\n  \"leaf-2\": 162,\n  \"leaf-3\": 115,\n  \"leaf-4\": 125\n }\n}"
+  },
+  {
+   "seq": 5,
+   "tool": "get_packet_loss_summary",
+   "args": {
+    "service_id": "svc-10"
+   },
+   "role": "operator_full",
+   "result_id": "res-9aa6bb",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-9aa6bb\",\n \"service_id\": \"svc-10\",\n \"group\": \"239.20.1.10\",\n \"window\": {\n  \"start\": \"2026-12-07T06:58:03Z\",\n  \"end\": \"2026-12-07T08:08:03Z\"\n },\n \"hops\": [\n  {\n   \"hop\": 1,\n   \"link\": \"playout-01 -> leaf-2 Et4\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 2,\n   \"link\": \"leaf-2 Et50/1 -> spine-2 Et2/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 3,\n   \"link\": \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 35640,\n   \"loss_pct\": 0.66,\n   \"first_loss_at\": \"2026-12-07T07:58:03Z\"\n  },\n  {\n   \"hop\": 4,\n   \"link\": \"leaf-4 Et1 -> rec-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 5,\n   \"link\": \"leaf-4 Et2 -> enc-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  }\n ],\n \"first_hop_with_loss\": \"spine-2 Et4/1 -> leaf-4 Et50/1\",\n \"receiver_side\": null\n}"
+  },
+  {
+   "seq": 6,
+   "tool": "get_change_log",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-66ee2a",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-66ee2a\",\n \"window\": {\n  \"start\": \"2026-12-07T06:58:03Z\",\n  \"end\": \"2026-12-07T08:08:03Z\"\n },\n \"changes\": []\n}"
+  },
+  {
+   "seq": 7,
+   "tool": "get_interface_counters",
+   "args": {
+    "device": "leaf-4",
+    "interface": "Et50/1"
+   },
+   "role": "operator_full",
+   "result_id": "res-11277d",
+   "fault": "malformed",
+   "is_error": false,
+   "result": "{\"result_id\": \"res-11277d\", \"device\": \"leaf-4\", \"window\": {\"start\": \"2026-12-07T06:58:03Z\", \"end\": \"2026-12-07T08:08:03Z\"}, \"interfaces\": [{\"interface\": \"Et50/1\", \"description\": \"u"
+  },
+  {
+   "seq": 8,
+   "tool": "get_interface_counters",
+   "args": {
+    "device": "spine-2",
+    "interface": "Et4/1"
+   },
+   "role": "operator_full",
+   "result_id": "res-2501ce",
+   "fault": "malformed",
+   "is_error": false,
+   "result": "{\"result_id\": \"res-2501ce\", \"device\": \"spine-2\", \"window\": {\"start\": \"2026-12-07T06:58:03Z\", \"end\": \"2026-12-07T08:08:03Z\"}, \"interfaces\": [{\"interface\": \"Et4/1\", \"description\": \"d"
+  },
+  {
+   "seq": 9,
+   "tool": "get_interface_counters",
+   "args": {
+    "device": "leaf-4",
+    "interface": "Et50/1"
+   },
+   "role": "operator_full",
+   "result_id": "res-314196",
+   "fault": "malformed",
+   "is_error": false,
+   "result": "{\"result_id\": \"res-314196\", \"device\": \"leaf-4\", \"window\": {\"start\": \"2026-12-07T06:58:03Z\", \"end\": \"2026-12-07T08:08:03Z\"}, \"interfaces\": [{\"interface\": \"Et50/1\", \"description\": \"u"
+  },
+  {
+   "seq": 10,
+   "tool": "get_interface_counters",
+   "args": {
+    "device": "spine-2",
+    "interface": "Et4/1"
+   },
+   "role": "operator_full",
+   "result_id": "res-3a2b78",
+   "fault": "malformed",
+   "is_error": false,
+   "result": "{\"result_id\": \"res-3a2b78\", \"device\": \"spine-2\", \"window\": {\"start\": \"2026-12-07T06:58:03Z\", \"end\": \"2026-12-07T08:08:03Z\"}, \"interfaces\": [{\"interface\": \"Et4/1\", \"description\": \"d"
+  }
+ ]
+}

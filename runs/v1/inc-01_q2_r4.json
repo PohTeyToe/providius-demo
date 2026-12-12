@@ -1,0 +1,90 @@
+{
+ "run_id": "v1:inc-01:q2:operator_full:r4",
+ "version": "v1",
+ "version_label": "v1 tools only",
+ "model_requested": "claude-sonnet-5-5",
+ "incident_id": "inc-01",
+ "family": "ptp_timing",
+ "qid": "q2",
+ "question_kind": "paraphrase",
+ "question": "svc-06 started dropping packets a few minutes ago. Did anything change right before that?",
+ "prompt": "Operator console. Selected service: svc-06 (REPLAY 1 video). Alarm: packet loss above threshold, raised 2026-12-01T14:05:51Z.\n\nQuestion: svc-06 started dropping packets a few minutes ago. Did anything change right before that?",
+ "repeat": 4,
+ "role": "operator_full",
+ "tool_description_variant": "baseline",
+ "system_prompt_sha": "b1ed474db594",
+ "inputs_sha256": "b21c569156155d1f87b1e0e5af611fa0b6daa18fc2e7e3a405df0780af172387",
+ "started_at": "2026-12-12T13:29:46+00:00",
+ "wall_ms": 8201,
+ "model": "claude-sonnet-5-5",
+ "mcp_status": [
+  "connected"
+ ],
+ "answer": "Yes. A PTP timing event happened a few minutes before the loss started.\n\n- **14:04:11Z:** gm-a stopped sending announce messages because of a GNSS antenna fault.\n- **14:04:17Z:** The plant switched its best master from gm-a to gm-b.\n- **14:04:25Z:** leaf-3 showed an offset excursion of about 41.2 µs. The other leaves stayed between 94 and 291 ns.\n- **14:05:31Z:** The receivers, switcher-01 and mv-01, began dropping packets. Both sit behind leaf-3. The alarm followed at 14:05:51Z.\n\nThe network path looks clean:\n\n- All five hops show 0 lost packets.\n- The multicast path has no history of changes.\n- The receivers dropped 21,600 packets after RTP timestamp checks failed. That fits a timing problem better than a transport problem.\n\nThe only config change in the window was CHG-4640 at 14:11:31Z. It was a description edit on a spare port, leaf-2 Et12. It came after the loss began and is unrelated.\n\nThe likely cause is the grandmaster failover and leaf-3's timing offset after it. I haven't confirmed why leaf-3 stayed off by so much. Check its PTP lock and its path to gm-b. gm-a also needs its GNSS antenna fixed.\n\n```json\n{\"cause_family\":\"ptp_timing\",\"affected_component\":\"gm-a\",\"cause_at\":\"2026-12-01T14:04:11Z\",\"evidence\":[\"res-b4c6fa\",\"res-7d0dbf\",\"res-d9ff80\",\"res-89220e\",\"res-0eee19\"]}\n```",
+ "num_turns": 6,
+ "cli_is_error": false,
+ "cost_usd": 0.0204673,
+ "tool_uses_seen_by_cli": [
+  "mcp__bridge__get_packet_loss_summary",
+  "mcp__bridge__get_change_log",
+  "mcp__bridge__get_multicast_path",
+  "mcp__bridge__get_ptp_status",
+  "mcp__bridge__list_alarms"
+ ],
+ "tool_calls": [
+  {
+   "seq": 1,
+   "tool": "get_packet_loss_summary",
+   "args": {
+    "service_id": "svc-06"
+   },
+   "role": "operator_full",
+   "result_id": "res-7d0dbf",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-7d0dbf\",\n \"service_id\": \"svc-06\",\n \"group\": \"239.20.1.6\",\n \"window\": {\n  \"start\": \"2026-12-01T13:05:31Z\",\n  \"end\": \"2026-12-01T14:15:31Z\"\n },\n \"hops\": [\n  {\n   \"hop\": 1,\n   \"link\": \"replay-01 -> leaf-2 Et1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 2,\n   \"link\": \"leaf-2 Et49/1 -> spine-1 Et2/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 3,\n   \"link\": \"spine-1 Et3/1 -> leaf-3 Et49/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 4,\n   \"link\": \"leaf-3 Et1 -> switcher-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 5,\n   \"link\": \"leaf-3 Et2 -> mv-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  }\n ],\n \"first_hop_with_loss\": null,\n \"receiver_side\": {\n  \"receivers_reporting\": [\n   \"switcher-01\",\n   \"mv-01\"\n  ],\n  \"note\": \"all network hops clean; receivers report dropped packets after RTP timestamp check failed\",\n  \"packets_dropped_at_receiver\": 21600,\n  \"first_drop_at\": \"2026-12-01T14:05:31Z\"\n }\n}"
+  },
+  {
+   "seq": 2,
+   "tool": "get_change_log",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-89220e",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-89220e\",\n \"window\": {\n  \"start\": \"2026-12-01T13:05:31Z\",\n  \"end\": \"2026-12-01T14:15:31Z\"\n },\n \"changes\": [\n  {\n   \"change_id\": \"CHG-4640\",\n   \"at\": \"2026-12-01T14:11:31Z\",\n   \"device\": \"leaf-2\",\n   \"user\": \"ops-mlee\",\n   \"summary\": \"interface description updated on Et12 (spare port)\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 3,
+   "tool": "get_multicast_path",
+   "args": {
+    "service_id": "svc-06"
+   },
+   "role": "operator_full",
+   "result_id": "res-d9ff80",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-d9ff80\",\n \"window\": {\n  \"start\": \"2026-12-01T13:05:31Z\",\n  \"end\": \"2026-12-01T14:15:31Z\"\n },\n \"group\": \"239.20.1.6\",\n \"service_id\": \"svc-06\",\n \"source\": \"10.20.2.21\",\n \"path\": [\n  \"replay-01 -> leaf-2 Et1\",\n  \"leaf-2 Et49/1 -> spine-1 Et2/1\",\n  \"spine-1 Et3/1 -> leaf-3 Et49/1\",\n  \"leaf-3 Et1 -> switcher-01\",\n  \"leaf-3 Et2 -> mv-01\"\n ],\n \"history\": []\n}"
+  },
+  {
+   "seq": 4,
+   "tool": "get_ptp_status",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-b4c6fa",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-b4c6fa\",\n \"window\": {\n  \"start\": \"2026-12-01T13:05:31Z\",\n  \"end\": \"2026-12-01T14:15:31Z\"\n },\n \"domain\": 127,\n \"profile\": \"SMPTE ST 2059-2\",\n \"active_grandmaster\": {\n  \"id\": \"gm-b\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n  \"clock_class\": 6,\n  \"priority1\": 110,\n  \"time_source\": \"GNSS\"\n },\n \"backup_grandmaster\": {\n  \"id\": \"gm-a\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n  \"clock_class\": 6,\n  \"priority1\": 100,\n  \"time_source\": \"GNSS\"\n },\n \"events\": [\n  {\n   \"at\": \"2026-12-01T14:04:11Z\",\n   \"type\": \"announce_timeout\",\n   \"grandmaster\": \"gm-a\",\n   \"detail\": \"GNSS antenna fault; announce messages stopped\"\n  },\n  {\n   \"at\": \"2026-12-01T14:04:17Z\",\n   \"type\": \"grandmaster_change\",\n   \"from\": \"gm-a\",\n   \"to\": \"gm-b\",\n   \"from_clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n   \"to_clock_identity\": \"08-00-11-FF-FE-21-0B-02\"\n  },\n  {\n   \"at\": \"2026-12-01T14:04:25Z\",\n   \"type\": \"offset_excursion\",\n   \"port\": \"leaf-3\",\n   \"max_offset_ns\": 41200\n  }\n ],\n \"max_abs_offset_from_master_ns\": {\n  \"leaf-1\": 174,\n  \"leaf-2\": 94,\n  \"leaf-3\": 41200,\n  \"leaf-4\": 291\n }\n}"
+  },
+  {
+   "seq": 5,
+   "tool": "list_alarms",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-0eee19",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-0eee19\",\n \"window\": {\n  \"start\": \"2026-12-01T13:05:31Z\",\n  \"end\": \"2026-12-01T14:15:31Z\"\n },\n \"alarms\": [\n  {\n   \"at\": \"2026-12-01T13:27:31Z\",\n   \"severity\": \"warning\",\n   \"source\": \"leaf-4\",\n   \"type\": \"environment\",\n   \"message\": \"PSU 2 input voltage low, running on PSU 1\"\n  },\n  {\n   \"at\": \"2026-12-01T14:04:17Z\",\n   \"severity\": \"major\",\n   \"source\": \"ptp\",\n   \"type\": \"timing\",\n   \"message\": \"best master changed to gm-b\"\n  },\n  {\n   \"at\": \"2026-12-01T14:05:51Z\",\n   \"severity\": \"major\",\n   \"source\": \"svc-06\",\n   \"type\": \"service\",\n   \"message\": \"svc-06 (REPLAY 1 video) packet loss above threshold at receiver monitor\"\n  }\n ]\n}"
+  }
+ ]
+}

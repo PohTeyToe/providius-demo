@@ -1,0 +1,115 @@
+{
+ "run_id": "v1-desc:inc-04:q2:operator_full:r4",
+ "version": "v1-desc",
+ "version_label": "v1 + vaguer get_ptp_status description",
+ "model_requested": "claude-sonnet-5-5",
+ "incident_id": "inc-04",
+ "family": "ptp_timing",
+ "qid": "q2",
+ "question_kind": "paraphrase",
+ "question": "Is the loss on svc-01 caused by a change in the network, the timing or the config, or is it something else?",
+ "prompt": "Operator console. Selected service: svc-01 (CAM 1 video). Alarm: packet loss above threshold, raised 2026-12-04T11:13:22Z.\n\nQuestion: Is the loss on svc-01 caused by a change in the network, the timing or the config, or is it something else?",
+ "repeat": 4,
+ "role": "operator_full",
+ "tool_description_variant": "vague",
+ "system_prompt_sha": "b1ed474db594",
+ "inputs_sha256": "bb8087e0801501933a611d69a3e491abc19c08dad01e0a8f62d59243e5c65b27",
+ "started_at": "2026-12-12T13:53:19+00:00",
+ "wall_ms": 11644,
+ "model": "claude-sonnet-5-5",
+ "mcp_status": [
+  "connected"
+ ],
+ "answer": "The loss on svc-01 is caused by PTP timing, not by a network or config change.\n\n**Timeline (2026-12-04, UTC)**\n- **11:11:19** – gm-a stopped sending announce messages, and every boundary clock hit an announce receipt timeout.\n- **11:11:25** – The best master changed from gm-a to gm-b.\n- **11:11:36** – leaf-3 had a PTP offset excursion of up to 33,900 ns. The other leaves stayed at about 200–300 ns.\n- **11:13:02** – The receivers (switcher-01 and mv-01) began dropping packets, and svc-01 went degraded.\n- **11:13:22** – The packet-loss alarm was raised.\n\n**Why this is timing and not the network**\n- **Per-hop loss:** Every hop on the path shows 0 lost packets out of 5.4M expected. The path runs cam-01, leaf-1, spine-1, leaf-3, then the two receivers.\n- **Receiver-side drops:** The receivers dropped 62,099 packets after their RTP timestamp check failed. That fits a clock offset on leaf-3, the leaf that feeds both receivers.\n- **Multicast path:** The path history is empty, so there were no path changes, prunes or joins.\n- **Config changes:** The only change was CHG-4671 on leaf-3 at 11:21:02. It was a description edit on spare port Et12, and it came about 8 minutes after the loss began, so it didn't cause it.\n\n**Caveats**\n- gm-a dropped out without a clear reason. I couldn't see why its announce messages stopped.\n- gm-b has priority1 110 against gm-a's 100, so it is the less preferred master. It is active only because gm-a is gone.\n- I didn't check interface counters. The clean per-hop loss already makes link errors unlikely.\n\n**Next steps**\n- Check gm-a's health and its path to the boundary clocks.\n- Look at leaf-3's PTP servo and lock state after the switch to gm-b.\n\n```json\n{\n  \"cause_family\": \"ptp_timing\",\n  \"affected_component\": \"gm-a\",\n  \"cause_at\": \"2026-12-04T11:11:19Z\",\n  \"evidence\": [\"res-14d16a\", \"res-b3e316\", \"res-d671a2\", \"res-ad0241\", \"res-d9c64c\"]\n}\n```",
+ "num_turns": 8,
+ "cli_is_error": false,
+ "cost_usd": 0.0262362,
+ "tool_uses_seen_by_cli": [
+  "mcp__bridge__get_service_health",
+  "mcp__bridge__get_packet_loss_summary",
+  "mcp__bridge__get_change_log",
+  "mcp__bridge__get_ptp_status",
+  "mcp__bridge__get_multicast_path",
+  "mcp__bridge__list_alarms",
+  "mcp__bridge__get_ptp_status"
+ ],
+ "tool_calls": [
+  {
+   "seq": 1,
+   "tool": "get_service_health",
+   "args": {
+    "service_id": "svc-01"
+   },
+   "role": "operator_full",
+   "result_id": "res-f8f2b7",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-f8f2b7\",\n \"services\": [\n  {\n   \"service_id\": \"svc-01\",\n   \"name\": \"CAM 1 video\",\n   \"essence\": \"ST 2110-20\",\n   \"group\": \"239.20.1.1\",\n   \"sender\": \"cam-01\",\n   \"receivers\": [\n    \"switcher-01\",\n    \"mv-01\"\n   ],\n   \"status\": \"degraded\",\n   \"since\": \"2026-12-04T11:13:02Z\",\n   \"rtp_seq_gaps\": 3691,\n   \"receivers_reporting_loss\": [\n    \"switcher-01\",\n    \"mv-01\"\n   ]\n  }\n ]\n}"
+  },
+  {
+   "seq": 2,
+   "tool": "get_packet_loss_summary",
+   "args": {
+    "service_id": "svc-01"
+   },
+   "role": "operator_full",
+   "result_id": "res-d671a2",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-d671a2\",\n \"service_id\": \"svc-01\",\n \"group\": \"239.20.1.1\",\n \"window\": {\n  \"start\": \"2026-12-04T10:13:02Z\",\n  \"end\": \"2026-12-04T11:23:02Z\"\n },\n \"hops\": [\n  {\n   \"hop\": 1,\n   \"link\": \"cam-01 -> leaf-1 Et1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 2,\n   \"link\": \"leaf-1 Et49/1 -> spine-1 Et1/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 3,\n   \"link\": \"spine-1 Et3/1 -> leaf-3 Et49/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 4,\n   \"link\": \"leaf-3 Et1 -> switcher-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 5,\n   \"link\": \"leaf-3 Et2 -> mv-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  }\n ],\n \"first_hop_with_loss\": null,\n \"receiver_side\": {\n  \"receivers_reporting\": [\n   \"switcher-01\",\n   \"mv-01\"\n  ],\n  \"note\": \"all network hops clean; receivers report dropped packets after RTP timestamp check failed\",\n  \"packets_dropped_at_receiver\": 62099,\n  \"first_drop_at\": \"2026-12-04T11:13:02Z\"\n }\n}"
+  },
+  {
+   "seq": 3,
+   "tool": "get_change_log",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-ad0241",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-ad0241\",\n \"window\": {\n  \"start\": \"2026-12-04T10:13:02Z\",\n  \"end\": \"2026-12-04T11:23:02Z\"\n },\n \"changes\": [\n  {\n   \"change_id\": \"CHG-4671\",\n   \"at\": \"2026-12-04T11:21:02Z\",\n   \"device\": \"leaf-3\",\n   \"user\": \"ops-mlee\",\n   \"summary\": \"interface description updated on Et12 (spare port)\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 4,
+   "tool": "get_ptp_status",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-2d486b",
+   "fault": "timeout",
+   "error": "upstream timeout after 10000 ms: the telemetry collector did not answer. The call can be retried.",
+   "is_error": true,
+   "result": "{\"result_id\": \"res-2d486b\", \"error\": \"upstream timeout after 10000 ms: the telemetry collector did not answer. The call can be retried.\"}"
+  },
+  {
+   "seq": 5,
+   "tool": "get_multicast_path",
+   "args": {
+    "service_id": "svc-01"
+   },
+   "role": "operator_full",
+   "result_id": "res-d9c64c",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-d9c64c\",\n \"window\": {\n  \"start\": \"2026-12-04T10:13:02Z\",\n  \"end\": \"2026-12-04T11:23:02Z\"\n },\n \"group\": \"239.20.1.1\",\n \"service_id\": \"svc-01\",\n \"source\": \"10.20.1.11\",\n \"path\": [\n  \"cam-01 -> leaf-1 Et1\",\n  \"leaf-1 Et49/1 -> spine-1 Et1/1\",\n  \"spine-1 Et3/1 -> leaf-3 Et49/1\",\n  \"leaf-3 Et1 -> switcher-01\",\n  \"leaf-3 Et2 -> mv-01\"\n ],\n \"history\": []\n}"
+  },
+  {
+   "seq": 6,
+   "tool": "list_alarms",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-b3e316",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-b3e316\",\n \"window\": {\n  \"start\": \"2026-12-04T10:13:02Z\",\n  \"end\": \"2026-12-04T11:23:02Z\"\n },\n \"alarms\": [\n  {\n   \"at\": \"2026-12-04T11:11:25Z\",\n   \"severity\": \"major\",\n   \"source\": \"ptp\",\n   \"type\": \"timing\",\n   \"message\": \"best master changed to gm-b\"\n  },\n  {\n   \"at\": \"2026-12-04T11:13:22Z\",\n   \"severity\": \"major\",\n   \"source\": \"svc-01\",\n   \"type\": \"service\",\n   \"message\": \"svc-01 (CAM 1 video) packet loss above threshold at receiver monitor\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 7,
+   "tool": "get_ptp_status",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-14d16a",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-14d16a\",\n \"window\": {\n  \"start\": \"2026-12-04T10:13:02Z\",\n  \"end\": \"2026-12-04T11:23:02Z\"\n },\n \"domain\": 127,\n \"profile\": \"SMPTE ST 2059-2\",\n \"active_grandmaster\": {\n  \"id\": \"gm-b\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n  \"clock_class\": 6,\n  \"priority1\": 110,\n  \"time_source\": \"GNSS\"\n },\n \"backup_grandmaster\": {\n  \"id\": \"gm-a\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n  \"clock_class\": 6,\n  \"priority1\": 100,\n  \"time_source\": \"GNSS\"\n },\n \"events\": [\n  {\n   \"at\": \"2026-12-04T11:11:19Z\",\n   \"type\": \"announce_timeout\",\n   \"grandmaster\": \"gm-a\",\n   \"detail\": \"announce receipt timeout on all boundary clocks\"\n  },\n  {\n   \"at\": \"2026-12-04T11:11:25Z\",\n   \"type\": \"grandmaster_change\",\n   \"from\": \"gm-a\",\n   \"to\": \"gm-b\",\n   \"from_clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n   \"to_clock_identity\": \"08-00-11-FF-FE-21-0B-02\"\n  },\n  {\n   \"at\": \"2026-12-04T11:11:36Z\",\n   \"type\": \"offset_excursion\",\n   \"port\": \"leaf-3\",\n   \"max_offset_ns\": 33900\n  }\n ],\n \"max_abs_offset_from_master_ns\": {\n  \"leaf-1\": 216,\n  \"leaf-2\": 310,\n  \"leaf-3\": 33900,\n  \"leaf-4\": 195\n }\n}"
+  }
+ ]
+}

@@ -1,4 +1,51 @@
-import { CHECK_LABEL, FAMILY_LABEL, scorecard, SET_LABEL, pct } from "./data";
+import { CHECK_LABEL, FAMILY_LABEL, headline, scorecard, SET_LABEL, pct } from "./data";
+
+/** The one-line tool description edit: what it did to the agent's behaviour, with and without the skill. */
+function DescEdit() {
+  const p = headline.desc_probe;
+  if (!p.length) return null;
+  return (
+    <section aria-labelledby="desc-edit">
+      <h2 className="sect" id="desc-edit">
+        The edit that changed no code
+      </h2>
+      <p>
+        The candidate changes one line: the description of <span className="mono">get_ptp_status</span>, from a sentence naming PTP,
+        grandmasters, clock class and offsets to <q>Returns clock information.</q> Below, for the 4 PTP incidents: how often the agent
+        called the tool at all, and how often the run passed. The v2 skill names the tool in its method, so the description has little to
+        act on there; v1 names no tool, so it relies on the description.
+      </p>
+      <div className="table-wrap">
+        <table className="plain">
+          <thead>
+            <tr>
+              <th scope="col">Version</th>
+              <th scope="col">Called get_ptp_status (PTP incidents)</th>
+              <th scope="col">Passed (PTP incidents)</th>
+              <th scope="col">Called it (all incidents)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {p.map((r) => (
+              <tr key={r.set}>
+                <th scope="row">{SET_LABEL[r.set]}</th>
+                <td className="mono" data-label="Called it (PTP)">
+                  {r.ptp_called}/{r.ptp_runs}
+                </td>
+                <td className="mono" data-label="Passed (PTP)">
+                  {r.ptp_pass}/{r.ptp_runs}
+                </td>
+                <td className="mono" data-label="Called it (all)">
+                  {r.all_called}/{r.all_runs}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
 import { Dots, RateBar, Verdict } from "./bits";
 
 export default function Scorecard() {
@@ -131,6 +178,8 @@ export default function Scorecard() {
           </p>
         </article>
       ))}
+      <DescEdit />
+
       <p className="small muted">
         Versions: {versions.map((v) => `${SET_LABEL[v.id]}: ${v.runs} runs, ${v.dates?.[0]}, median ${Math.round(v.wall_ms_median / 1000)} s per run`).join(". ")}.
       </p>

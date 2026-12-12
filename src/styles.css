@@ -40,7 +40,7 @@ q { quotes: "\201C" "\201D"; }
 .shell { min-height: 100vh; display: flex; flex-direction: column; }
 .top {
   position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;
-  padding: 0.7rem clamp(1rem, 4vw, 2.5rem); background: oklch(0.185 0.006 70 / 0.94); border-bottom: 1px solid var(--line);
+  padding: 0.7rem clamp(1rem, 4vw, 2.5rem); background: oklch(0.185 0.006 70); border-bottom: 1px solid var(--line);
 }
 .brand { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 700; text-decoration: none; letter-spacing: 0.01em; }
 .tally { width: 10px; height: 10px; border-radius: 50%; background: var(--pass); box-shadow: 0 0 8px oklch(0.78 0.15 150 / 0.6); }
@@ -125,7 +125,7 @@ a.dot:hover { transform: scale(1.5); }
 
 /* Case */
 .pickers { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; margin: 1rem 0 1.25rem; }
-.pickers label { display: grid; gap: 0.25rem; }
+.pickers label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; max-width: 100%; }
 select { font: inherit; font-size: 0.92rem; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 0.45rem 0.6rem; max-width: 100%; }
 .tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 .tabs a { padding: 0.4rem 0.7rem; border: 1px solid var(--line); border-radius: 7px; text-decoration: none; font-size: 0.85rem; color: var(--muted); }
@@ -144,7 +144,11 @@ a.dot.big:hover { transform: none; filter: brightness(1.15); }
 .skeleton { height: 9rem; border-radius: 8px; background: linear-gradient(90deg, var(--panel) 0%, var(--panel-2) 50%, var(--panel) 100%); background-size: 200% 100%; animation: shimmer 1.2s ease-out infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 .strip { margin: 0; background: var(--panel); border-radius: 8px; padding: 0.9rem; }
+.strip-tree { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0; }
+.strip-branches { display: grid; gap: 0.45rem; padding-left: 0; border-left: 2px solid var(--faint); }
+.strip-branches .strip-row > .strip-cell:first-child > .link { width: 14px; }
 .strip-row { display: flex; flex-wrap: wrap; align-items: center; row-gap: 0.5rem; }
+.recv { display: inline-flex; gap: 0.3rem; padding: 0.2rem; border: 1px dashed var(--line); border-radius: 6px; }
 .strip-cell { display: inline-flex; align-items: center; }
 .node { font: 600 0.78rem var(--mono); padding: 0.25rem 0.45rem; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); }
 .node.sw { border-style: solid; background: var(--panel-2); }
@@ -181,7 +185,6 @@ pre { font: 0.78rem/1.5 var(--mono); background: var(--bg); padding: 0.7rem; bor
 pre.cmd { font-size: 0.82rem; max-width: 90ch; }
 .tight { padding-left: 1.2rem; max-width: 76ch; }
 .tight li { margin-bottom: 0.4rem; }
-.badge { vertical-align: middle; }
 
 @media (max-width: 900px) {
   .case-grid { grid-template-columns: 1fr; gap: 1.5rem; }
@@ -197,15 +200,18 @@ pre.cmd { font-size: 0.82rem; max-width: 90ch; }
   .golden dd { margin-bottom: 0.5rem; }
   /* Tables become stacked cards: one block per row, cells labelled from data-label. */
   .score { min-width: 0; }
-  .score thead, .deltas thead, .plain thead { display: none; }
+  .score thead, .plain thead { display: none; }
   .score, .score tbody, .score tr, .score th, .score td,
-  .deltas, .deltas tbody, .deltas tr, .deltas th, .deltas td,
   .plain, .plain tbody, .plain tr, .plain th, .plain td { display: block; width: 100%; }
-  .score tr, .deltas tr, .plain tr { border-bottom: 1px solid var(--line); padding: 0.6rem 0; }
-  .score th, .score td, .deltas th, .deltas td, .plain th, .plain td { border: 0; padding: 0.25rem 0; }
-  .score td::before, .deltas td::before, .plain td::before { content: attr(data-label); display: block; color: var(--muted); font: 600 0.75rem var(--sans); margin-bottom: 0.15rem; }
-  .deltas td, .plain td { display: grid; grid-template-columns: 9rem 1fr; gap: 0.5rem; }
-  .deltas td::before, .plain td::before { margin: 0; }
+  .score tr, .plain tr { border-bottom: 1px solid var(--line); padding: 0.6rem 0; }
+  .score th, .score td, .plain th, .plain td { border: 0; padding: 0.25rem 0; }
+  .score td::before, .plain td::before { content: attr(data-label); display: block; color: var(--muted); font: 600 0.75rem var(--sans); margin-bottom: 0.15rem; }
+  .plain td { display: grid; grid-template-columns: 9rem 1fr; gap: 0.5rem; }
+  .plain td::before { margin: 0; }
+  /* The gate's delta table stays a table on phones: five short columns fit at 390 px. */
+  .deltas { font-size: 0.78rem; }
+  .deltas th, .deltas td { padding: 0.35rem 0.3rem; }
+  .gate-card { padding: 0.8rem 0.7rem 0.3rem; }
   .score tbody th { font-size: 1rem; padding-top: 0.4rem; }
   .trace .rid { margin-left: 0; }
   .answer { padding: 0.8rem; font-size: 0.85rem; }

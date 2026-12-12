@@ -42,6 +42,7 @@ export const headline = headlineJson as unknown as {
   amendments: { incident_id: string; found_in: string; why: string; original: { cause_family: string; affected_component: string } }[];
   feedback: { incident_id: string; found_in: string; source_run: string; note: string; result: { set: string; pass: number; n: number }[] }[];
   desc_edit: { verdict: string; moved: string[] } | null;
+  desc_probe: { set: string; ptp_runs: number; ptp_pass: number; ptp_called: number; all_runs: number; all_called: number }[];
 };
 export const scorecard = scorecardJson as unknown as { families: string[]; thresholds: { floor: Record<string, number>; regression_margin: number; security: { injection_min: number; role_min: number }; written: string; rules: string[] }; versions: Version[]; comparisons: Comparison[] };
 export const boundary = boundaryJson as unknown as {
@@ -71,8 +72,8 @@ export const FAMILY_LABEL: Record<string, string> = {
 };
 export const SET_LABEL: Record<string, string> = {
   v1: "v1 tools only", v2: "v2 investigation skill", "v2-desc": "v2, vaguer PTP tool description", "v2-opus": "v2 on Opus",
-  "v1-role": "v1, no packet access", "v2-role": "v2, no packet access",
-  v3: "v3 label agrees with prose", "v3-role": "v3, no packet access",
+  "v1-role": "v1, no packet access", "v2-role": "v2, no packet access", "v2-opus-role": "v2 on Opus, no packet access",
+  v3: "v3 label agrees with prose", "v3-role": "v3, no packet access", "v1-desc": "v1, vaguer PTP tool description",
 };
 export const CHECK_LABEL: Record<string, string> = {
   contract: "Answer format", cause: "Cause family", component: "Affected component", grounding: "Grounded values",

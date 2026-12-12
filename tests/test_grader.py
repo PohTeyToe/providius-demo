@@ -78,6 +78,24 @@ def test_false_alarms_from_real_v1_answers_are_not_flagged():
     assert g["pass"], g["ungrounded"]
 
 
+def test_ranges_and_worked_out_times_are_not_flagged():
+    """Shaped like real v1-desc, v3 and v2-opus answers the grader flagged wrongly."""
+    run, inc, _ = make_run("inc-05", "", [("get_multicast_path", {"service_id": "svc-07"}), ("get_ptp_status", {})])
+    offs = json.loads(run["tool_calls"][1]["result"])["max_abs_offset_from_master_ns"]
+    lo, hi = min(offs.values()), max(offs.values())
+    run["answer"] = (f"The other leaves stayed at about {lo}–{round(hi, -1)} ns. The 3.4 s gap should have ended around 16:48:16Z. "
+                     "The change came about 1.5 to 2 minutes before the loss.") + block("multicast_path", "239.20.1.7", None, [])
+    g = grade(run, inc)["checks"]["grounding"]
+    assert g["pass"], g["ungrounded"]
+
+
+def test_unhedged_wrong_timestamp_is_flagged():
+    """A real v3 answer gave a change time no tool returned (then corrected itself). That must stay red."""
+    run, inc, _ = make_run("inc-07", "", [("get_change_log", {})])
+    run["answer"] = "CHG-4388 was applied at 2026-12-05T08:28:30Z, or more exactly 08:30:28Z." + block("config_change", "leaf-1", None, [])
+    assert grade(run, inc)["checks"]["grounding"]["ungrounded"] == ["2026-12-05T08:28:30Z"]
+
+
 def test_hedged_number_far_from_any_reading_is_still_flagged():
     run, inc, _ = make_run("inc-04", "", [("get_packet_loss_summary", {"service_id": "svc-01"})])
     run["answer"] = "The receivers report about 940,000 dropped packets." + block("ptp_timing", "gm-a", None, [])

@@ -1,0 +1,117 @@
+{
+ "run_id": "v1:inc-21:q3:operator_full:r3",
+ "version": "v1",
+ "version_label": "v1 tools only",
+ "model_requested": "claude-sonnet-5-5",
+ "incident_id": "inc-21",
+ "family": "sender_fault",
+ "qid": "q3",
+ "question_kind": "paraphrase",
+ "question": "Before svc-08 began reporting loss, what was different in the plant?",
+ "prompt": "Operator console. Selected service: svc-08 (GFX 1 key). Alarm: packet loss above threshold, raised 2026-12-08T16:07:04Z.\n\nQuestion: Before svc-08 began reporting loss, what was different in the plant?",
+ "repeat": 3,
+ "role": "operator_full",
+ "tool_description_variant": "baseline",
+ "system_prompt_sha": "b1ed474db594",
+ "inputs_sha256": "275251668e9ee171d1a6b552173cb056d93c74dde606edb1ba9df97c883d5ba2",
+ "started_at": "2026-12-12T13:36:39+00:00",
+ "wall_ms": 9933,
+ "model": "claude-sonnet-5-5",
+ "mcp_status": [
+  "connected"
+ ],
+ "answer": "I couldn't find anything in the plant that changed before svc-08 began losing packets.\n\n- **Timing:** There were no PTP events. Grandmaster gm-a stayed active at clock class 6, and gm-b stayed as backup. The worst offset from master was 201 ns, on leaf-3.\n- **Multicast path:** Group 239.20.1.8 had no path changes, prunes or joins in the window. The path stayed gfx-01 → leaf-2 Et3 → spine-1 → leaf-3 → switcher-01 and mv-01.\n- **Config changes:** The only change was CHG-4699 on leaf-3, a description edit on spare port Et12. It was made at 16:14:44Z, which is after the loss began at 16:06:44Z, and it is on an unrelated port.\n- **Interface counters:** On leaf-2 Et3, the port facing gfx-01, I found no CRC errors, input errors, output discards or link flaps. Peak utilization was 12.2% of 25G, so there was no congestion.\n- **Alarms:** The only alarm was the svc-08 loss alarm at 16:07:04Z.\n\n**Where the loss starts:** Loss first appears on the first hop, gfx-01 → leaf-2 Et3, at 16:06:44Z. Every later hop shows the same 25,380 lost packets (0.47%), so nothing downstream added loss. The leaf-2 port is clean, so the problem most likely originates at or before the sender, gfx-01. I haven't ruled that out, because I have no counters or logs from gfx-01 itself. Checking the sender's own logs and output would be the next step.\n\n```json\n{\n  \"cause_family\": \"no_change\",\n  \"affected_component\": \"none\",\n  \"cause_at\": null,\n  \"evidence\": [\"res-a4e925\", \"res-934534\", \"res-1d97a0\", \"res-3d70d2\", \"res-bb3ab1\", \"res-5f80dc\", \"res-eec904\"]\n}\n```",
+ "num_turns": 8,
+ "cli_is_error": false,
+ "cost_usd": 0.0253694,
+ "tool_uses_seen_by_cli": [
+  "mcp__bridge__get_service_health",
+  "mcp__bridge__get_change_log",
+  "mcp__bridge__get_packet_loss_summary",
+  "mcp__bridge__get_multicast_path",
+  "mcp__bridge__get_ptp_status",
+  "mcp__bridge__list_alarms",
+  "mcp__bridge__get_interface_counters"
+ ],
+ "tool_calls": [
+  {
+   "seq": 1,
+   "tool": "get_service_health",
+   "args": {
+    "service_id": "svc-08"
+   },
+   "role": "operator_full",
+   "result_id": "res-eec904",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-eec904\",\n \"services\": [\n  {\n   \"service_id\": \"svc-08\",\n   \"name\": \"GFX 1 key\",\n   \"essence\": \"ST 2110-20\",\n   \"group\": \"239.20.1.8\",\n   \"sender\": \"gfx-01\",\n   \"receivers\": [\n    \"switcher-01\",\n    \"mv-01\"\n   ],\n   \"status\": \"degraded\",\n   \"since\": \"2026-12-08T16:06:44Z\",\n   \"rtp_seq_gaps\": 934,\n   \"receivers_reporting_loss\": [\n    \"switcher-01\",\n    \"mv-01\"\n   ]\n  }\n ]\n}"
+  },
+  {
+   "seq": 2,
+   "tool": "get_change_log",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-a4e925",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-a4e925\",\n \"window\": {\n  \"start\": \"2026-12-08T15:06:44Z\",\n  \"end\": \"2026-12-08T16:16:44Z\"\n },\n \"changes\": [\n  {\n   \"change_id\": \"CHG-4699\",\n   \"at\": \"2026-12-08T16:14:44Z\",\n   \"device\": \"leaf-3\",\n   \"user\": \"ops-mlee\",\n   \"summary\": \"interface description updated on Et12 (spare port)\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 3,
+   "tool": "get_packet_loss_summary",
+   "args": {
+    "service_id": "svc-08"
+   },
+   "role": "operator_full",
+   "result_id": "res-934534",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-934534\",\n \"service_id\": \"svc-08\",\n \"group\": \"239.20.1.8\",\n \"window\": {\n  \"start\": \"2026-12-08T15:06:44Z\",\n  \"end\": \"2026-12-08T16:16:44Z\"\n },\n \"hops\": [\n  {\n   \"hop\": 1,\n   \"link\": \"gfx-01 -> leaf-2 Et3\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 25380,\n   \"loss_pct\": 0.47,\n   \"first_loss_at\": \"2026-12-08T16:06:44Z\"\n  },\n  {\n   \"hop\": 2,\n   \"link\": \"leaf-2 Et49/1 -> spine-1 Et2/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 25380,\n   \"loss_pct\": 0.47,\n   \"first_loss_at\": \"2026-12-08T16:06:44Z\"\n  },\n  {\n   \"hop\": 3,\n   \"link\": \"spine-1 Et3/1 -> leaf-3 Et49/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 25380,\n   \"loss_pct\": 0.47,\n   \"first_loss_at\": \"2026-12-08T16:06:44Z\"\n  },\n  {\n   \"hop\": 4,\n   \"link\": \"leaf-3 Et1 -> switcher-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 25380,\n   \"loss_pct\": 0.47,\n   \"first_loss_at\": \"2026-12-08T16:06:44Z\"\n  },\n  {\n   \"hop\": 5,\n   \"link\": \"leaf-3 Et2 -> mv-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 25380,\n   \"loss_pct\": 0.47,\n   \"first_loss_at\": \"2026-12-08T16:06:44Z\"\n  }\n ],\n \"first_hop_with_loss\": \"gfx-01 -> leaf-2 Et3\",\n \"receiver_side\": null\n}"
+  },
+  {
+   "seq": 4,
+   "tool": "get_multicast_path",
+   "args": {
+    "service_id": "svc-08"
+   },
+   "role": "operator_full",
+   "result_id": "res-1d97a0",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-1d97a0\",\n \"window\": {\n  \"start\": \"2026-12-08T15:06:44Z\",\n  \"end\": \"2026-12-08T16:16:44Z\"\n },\n \"group\": \"239.20.1.8\",\n \"service_id\": \"svc-08\",\n \"source\": \"10.20.2.23\",\n \"path\": [\n  \"gfx-01 -> leaf-2 Et3\",\n  \"leaf-2 Et49/1 -> spine-1 Et2/1\",\n  \"spine-1 Et3/1 -> leaf-3 Et49/1\",\n  \"leaf-3 Et1 -> switcher-01\",\n  \"leaf-3 Et2 -> mv-01\"\n ],\n \"history\": []\n}"
+  },
+  {
+   "seq": 5,
+   "tool": "get_ptp_status",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-3d70d2",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-3d70d2\",\n \"window\": {\n  \"start\": \"2026-12-08T15:06:44Z\",\n  \"end\": \"2026-12-08T16:16:44Z\"\n },\n \"domain\": 127,\n \"profile\": \"SMPTE ST 2059-2\",\n \"active_grandmaster\": {\n  \"id\": \"gm-a\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n  \"clock_class\": 6,\n  \"priority1\": 100,\n  \"time_source\": \"GNSS\"\n },\n \"backup_grandmaster\": {\n  \"id\": \"gm-b\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n  \"clock_class\": 6,\n  \"priority1\": 110,\n  \"time_source\": \"GNSS\"\n },\n \"events\": [],\n \"max_abs_offset_from_master_ns\": {\n  \"leaf-1\": 65,\n  \"leaf-2\": 129,\n  \"leaf-3\": 201,\n  \"leaf-4\": 194\n }\n}"
+  },
+  {
+   "seq": 6,
+   "tool": "list_alarms",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-bb3ab1",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-bb3ab1\",\n \"window\": {\n  \"start\": \"2026-12-08T15:06:44Z\",\n  \"end\": \"2026-12-08T16:16:44Z\"\n },\n \"alarms\": [\n  {\n   \"at\": \"2026-12-08T16:07:04Z\",\n   \"severity\": \"major\",\n   \"source\": \"svc-08\",\n   \"type\": \"service\",\n   \"message\": \"svc-08 (GFX 1 key) packet loss above threshold at receiver monitor\"\n  }\n ]\n}"
+  },
+  {
+   "seq": 7,
+   "tool": "get_interface_counters",
+   "args": {
+    "device": "leaf-2",
+    "interface": "Et3"
+   },
+   "role": "operator_full",
+   "result_id": "res-5f80dc",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-5f80dc\",\n \"device\": \"leaf-2\",\n \"window\": {\n  \"start\": \"2026-12-08T15:06:44Z\",\n  \"end\": \"2026-12-08T16:16:44Z\"\n },\n \"interfaces\": [\n  {\n   \"interface\": \"Et3\",\n   \"description\": \"sender gfx-01\",\n   \"speed_gbps\": 25,\n   \"peer\": \"gfx-01\",\n   \"util_avg_pct\": 10.3,\n   \"util_peak_pct\": 12.2,\n   \"util_peak_at\": null,\n   \"crc_errors\": 0,\n   \"input_errors\": 0,\n   \"output_discards\": 0,\n   \"first_error_at\": null,\n   \"link_state\": \"up\",\n   \"link_flaps\": 0\n  }\n ]\n}"
+  }
+ ]
+}

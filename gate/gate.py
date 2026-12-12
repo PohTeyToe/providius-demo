@@ -96,7 +96,8 @@ def main():
         r = compare(rates(cg), rates(bg), th)
         report["comparisons"].append({"candidate": cmp["candidate"], "baseline": cmp["baseline"], **r})
         print(f"{cmp['candidate']} vs {cmp['baseline']}: {r['verdict']}" + (f" ({'; '.join(r['reasons'])})" if r["reasons"] else ""))
-    for role_set in ("v1-role", "v2-role", "v3-role"):
+    names = dict.fromkeys(c[k] for c in th["comparisons"] for k in ("baseline", "candidate"))
+    for role_set in (f"{n}-role" for n in names):
         g = load(role_set)
         if g:
             k = sum(x["pass"] for x in g)

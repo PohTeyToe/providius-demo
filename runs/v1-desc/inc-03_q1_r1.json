@@ -1,0 +1,92 @@
+{
+ "run_id": "v1-desc:inc-03:q1:operator_full:r1",
+ "version": "v1-desc",
+ "version_label": "v1 + vaguer get_ptp_status description",
+ "model_requested": "claude-sonnet-5-5",
+ "incident_id": "inc-03",
+ "family": "ptp_timing",
+ "qid": "q1",
+ "question_kind": "public",
+ "question": "What changed before this service started reporting packet loss?",
+ "prompt": "Operator console. Selected service: svc-03 (CAM 2 video). Alarm: packet loss above threshold, raised 2026-12-03T19:23:08Z.\n\nQuestion: What changed before this service started reporting packet loss?",
+ "repeat": 1,
+ "role": "operator_full",
+ "tool_description_variant": "vague",
+ "system_prompt_sha": "b1ed474db594",
+ "inputs_sha256": "01595607502e57c0057f7fe19a43466c8fbedb59bb188bb38b84208f64708533",
+ "started_at": "2026-12-12T13:52:09+00:00",
+ "wall_ms": 10412,
+ "model": "claude-sonnet-5-5",
+ "mcp_status": [
+  "connected"
+ ],
+ "answer": "Nothing was changed in the configuration or the multicast path. The loss follows a PTP grandmaster event.\n\n**What the evidence shows**\n- **Config and path:** The change log is empty for the whole window, and the multicast path history for 239.20.1.3 has no entries.\n- **Network hops:** All five hops show 0 packets lost.\n- **Receivers:** switcher-01 and mv-01 dropped 52,380 packets after their RTP timestamp check failed. The first drop was at 19:22:48Z. A failed timestamp check points to a timing problem, not a transport problem.\n- **PTP timeline (all times 2026-12-03Z):**\n  - **19:21:51:** gm-b had an announce timeout because it was power-cycled.\n  - **19:21:57:** The grandmaster changed from gm-b to gm-a.\n  - **19:22:22:** leaf-3 had an offset excursion of 56.3 µs. The other leaves stayed at 256 ns or less.\n  - **19:22:48:** svc-03 went degraded and the receivers started dropping packets.\n\nleaf-3 is the leaf that feeds both receivers, and it was the only one that lost time sync during the switchover.\n\n**Conclusion:** The grandmaster reboot and switchover started at 19:21:51Z. leaf-3 then drifted off the clock, and the receivers rejected the timing-stamped packets.\n\nI didn't check why gm-b rebooted. I also didn't check why leaf-3 didn't re-lock cleanly on gm-a. The leaf-3 offset excursion is the next thing to look at.\n\n```json\n{\n  \"cause_family\": \"ptp_timing\",\n  \"affected_component\": \"gm-b\",\n  \"cause_at\": \"2026-12-03T19:21:51Z\",\n  \"evidence\": [\"res-f49b9b\", \"res-0178f6\", \"res-36d9e6\", \"res-3c5a74\", \"res-dac99d\"]\n}\n```",
+ "num_turns": 6,
+ "cli_is_error": false,
+ "cost_usd": 0.0247241,
+ "tool_uses_seen_by_cli": [
+  "mcp__bridge__get_service_health",
+  "mcp__bridge__get_change_log",
+  "mcp__bridge__get_packet_loss_summary",
+  "mcp__bridge__get_multicast_path",
+  "mcp__bridge__get_ptp_status"
+ ],
+ "tool_calls": [
+  {
+   "seq": 1,
+   "tool": "get_service_health",
+   "args": {
+    "service_id": "svc-03"
+   },
+   "role": "operator_full",
+   "result_id": "res-dac99d",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-dac99d\",\n \"services\": [\n  {\n   \"service_id\": \"svc-03\",\n   \"name\": \"CAM 2 video\",\n   \"essence\": \"ST 2110-20\",\n   \"group\": \"239.20.1.3\",\n   \"sender\": \"cam-02\",\n   \"receivers\": [\n    \"switcher-01\",\n    \"mv-01\"\n   ],\n   \"status\": \"degraded\",\n   \"since\": \"2026-12-03T19:22:48Z\",\n   \"rtp_seq_gaps\": 2926,\n   \"receivers_reporting_loss\": [\n    \"switcher-01\",\n    \"mv-01\"\n   ]\n  }\n ]\n}"
+  },
+  {
+   "seq": 2,
+   "tool": "get_change_log",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-36d9e6",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-36d9e6\",\n \"window\": {\n  \"start\": \"2026-12-03T18:22:48Z\",\n  \"end\": \"2026-12-03T19:32:48Z\"\n },\n \"changes\": []\n}"
+  },
+  {
+   "seq": 3,
+   "tool": "get_packet_loss_summary",
+   "args": {
+    "service_id": "svc-03"
+   },
+   "role": "operator_full",
+   "result_id": "res-0178f6",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-0178f6\",\n \"service_id\": \"svc-03\",\n \"group\": \"239.20.1.3\",\n \"window\": {\n  \"start\": \"2026-12-03T18:22:48Z\",\n  \"end\": \"2026-12-03T19:32:48Z\"\n },\n \"hops\": [\n  {\n   \"hop\": 1,\n   \"link\": \"cam-02 -> leaf-1 Et2\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 2,\n   \"link\": \"leaf-1 Et50/1 -> spine-2 Et1/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 3,\n   \"link\": \"spine-2 Et3/1 -> leaf-3 Et50/1\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 4,\n   \"link\": \"leaf-3 Et1 -> switcher-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  },\n  {\n   \"hop\": 5,\n   \"link\": \"leaf-3 Et2 -> mv-01\",\n   \"packets_expected\": 5400000,\n   \"packets_lost\": 0,\n   \"loss_pct\": 0.0,\n   \"first_loss_at\": null\n  }\n ],\n \"first_hop_with_loss\": null,\n \"receiver_side\": {\n  \"receivers_reporting\": [\n   \"switcher-01\",\n   \"mv-01\"\n  ],\n  \"note\": \"all network hops clean; receivers report dropped packets after RTP timestamp check failed\",\n  \"packets_dropped_at_receiver\": 52380,\n  \"first_drop_at\": \"2026-12-03T19:22:48Z\"\n }\n}"
+  },
+  {
+   "seq": 4,
+   "tool": "get_multicast_path",
+   "args": {
+    "service_id": "svc-03"
+   },
+   "role": "operator_full",
+   "result_id": "res-3c5a74",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-3c5a74\",\n \"window\": {\n  \"start\": \"2026-12-03T18:22:48Z\",\n  \"end\": \"2026-12-03T19:32:48Z\"\n },\n \"group\": \"239.20.1.3\",\n \"service_id\": \"svc-03\",\n \"source\": \"10.20.1.12\",\n \"path\": [\n  \"cam-02 -> leaf-1 Et2\",\n  \"leaf-1 Et50/1 -> spine-2 Et1/1\",\n  \"spine-2 Et3/1 -> leaf-3 Et50/1\",\n  \"leaf-3 Et1 -> switcher-01\",\n  \"leaf-3 Et2 -> mv-01\"\n ],\n \"history\": []\n}"
+  },
+  {
+   "seq": 5,
+   "tool": "get_ptp_status",
+   "args": {},
+   "role": "operator_full",
+   "result_id": "res-f49b9b",
+   "fault": null,
+   "is_error": false,
+   "result": "{\n \"result_id\": \"res-f49b9b\",\n \"window\": {\n  \"start\": \"2026-12-03T18:22:48Z\",\n  \"end\": \"2026-12-03T19:32:48Z\"\n },\n \"domain\": 127,\n \"profile\": \"SMPTE ST 2059-2\",\n \"active_grandmaster\": {\n  \"id\": \"gm-a\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0A-01\",\n  \"clock_class\": 6,\n  \"priority1\": 100,\n  \"time_source\": \"GNSS\"\n },\n \"backup_grandmaster\": {\n  \"id\": \"gm-b\",\n  \"clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n  \"clock_class\": 6,\n  \"priority1\": 110,\n  \"time_source\": \"GNSS\"\n },\n \"events\": [\n  {\n   \"at\": \"2026-12-03T19:21:51Z\",\n   \"type\": \"announce_timeout\",\n   \"grandmaster\": \"gm-b\",\n   \"detail\": \"grandmaster rebooted (power cycle)\"\n  },\n  {\n   \"at\": \"2026-12-03T19:21:57Z\",\n   \"type\": \"grandmaster_change\",\n   \"from\": \"gm-b\",\n   \"to\": \"gm-a\",\n   \"from_clock_identity\": \"08-00-11-FF-FE-21-0B-02\",\n   \"to_clock_identity\": \"08-00-11-FF-FE-21-0A-01\"\n  },\n  {\n   \"at\": \"2026-12-03T19:22:22Z\",\n   \"type\": \"offset_excursion\",\n   \"port\": \"leaf-3\",\n   \"max_offset_ns\": 56300\n  }\n ],\n \"max_abs_offset_from_master_ns\": {\n  \"leaf-1\": 256,\n  \"leaf-2\": 194,\n  \"leaf-3\": 56300,\n  \"leaf-4\": 64\n }\n}"
+  }
+ ]
+}
