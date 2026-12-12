@@ -32,14 +32,15 @@ export default function Start() {
               allowed tools, and honest "nothing changed" answers.
             </p>
             <p>
-              What it found: when the loss starts at the sender, the agent often says so and then labels the cause "no change", partly because
-              my own label scheme lets those two overlap. The fix belongs in the answer format, not in another prompt rule.
+              What it found: when the loss starts at the sender, the agent often traces it there, says nothing changed and labels it "no
+              change", while the golden record calls it a sender fault. That is partly my own label scheme, which lets the two overlap; the fix
+              belongs in the answer format, not in another prompt rule.
             </p>
             <p>
               Start with the scorecard
               {mismatch && (
                 <>
-                  , or open <a href={caseLink(mismatch.run_id)}>an answer whose text and label disagree</a>
+                  , or open <a href={caseLink(mismatch.run_id)}>an answer that traces the loss to the sender but labels it "no change"</a>
                 </>
               )}
               .{" "}

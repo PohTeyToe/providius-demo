@@ -52,3 +52,11 @@ For CI passing on the first push, I ran every CI step on a clean clone in Linux 
 ### Everything changed after seeing outputs
 
 The Method page lists all of these in one place ("Changed after I saw outputs").
+
+## Round 2 (2026-12-12)
+
+The reviewer confirmed every round 1 fix and raised two wording problems. Both are fixed.
+
+**P2. The Start link and the README overstated the main failure.** The linked v2 answer (inc-19 q1 r1) says nothing changed and that the loss starts at the sender, then labels it no_change. Its text and label agree; it's the golden record that calls it a sender fault. The link now reads "an answer that traces the loss to the sender but labels it 'no change'". I reworded every other description of this failure to say the same thing: the Start findings, the README results and its inc-25 line, the inc-25 note (`facility/plant.py`, which regenerated only that note in `dataset/incidents.json`), the Method checks table, and the code comments in `harness/prompts.py` and `export/site_data.py`. The v3 version name and its rule text stay as recorded, because they are inputs to the recorded runs.
+
+**P3. Method didn't say how the v2 re-recording came out.** "Changed after I saw outputs" now says the totals came out the same (335/360) and that 16 single runs flipped.

@@ -197,8 +197,8 @@ def main():
                          "result": [{"set": v, "pass": sum(g["pass"] for g in grades[v].values() if g["incident_id"] == inc_id),
                                      "n": sum(1 for g in grades[v].values() if g["incident_id"] == inc_id)}
                                     for v in VERS if v in grades]})
-    # The text-vs-label case the first screen links to: a v2 sender fault whose prose names the sender
-    # and whose JSON says no_change. Picked by rule, so it follows the recording.
+    # The case the first screen links to: a v2 sender fault whose answer traces the loss to the sender
+    # and labels it no_change. Picked by rule, so it follows the recording.
     mismatch = None
     for g in sorted(grades.get("v2", {}).values(), key=lambda g: g["run_id"]):
         sender = incs[g["incident_id"]]["golden"]["affected_component"]

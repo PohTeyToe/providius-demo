@@ -46,7 +46,7 @@ V2 = f"""You are an assistant inside a broadcast network operations console. The
 
 {CONTRACT}"""
 
-# v3: written after the gate blocked v2 on sender faults (the prose named the sender, the JSON said no_change).
+# v3: written after the gate blocked v2 on sender faults (answers traced the loss to the sender, then labelled it no_change).
 # One added rule, about the label agreeing with the prose. No fact about any incident.
 V3 = V2.replace(
     "- If the evidence shows nothing changed, say that plainly. It is a valid answer.",

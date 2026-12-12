@@ -1,0 +1,12 @@
+BRIEF.md
+*.pdf
+_review_screenshots
+.playwright-cli
+.venv
+runs
+grades
+__pycache__
+.pytest_cache
+node_modules
+dist
+.env*

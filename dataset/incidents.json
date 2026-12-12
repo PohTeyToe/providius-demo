@@ -23536,7 +23536,7 @@
    "origin": {
     "found_in": "v2, inc-19 q1 run 1",
     "run_id": "v2:inc-19:q1:operator_full:r1",
-    "note": "In inc-19 the v2 answer said in prose that loss starts on the sender's first hop and points at cam-03, then labelled the JSON cause no_change. A console reading the JSON would show 'nothing changed'. This case repeats the shape (sender fault, an unrelated change before, minor CRC errors off the path) on another sender and service, so the suite keeps testing that prose and label agree."
+    "note": "In inc-19 the v2 answer traced the loss to the sender's first hop at cam-03, said nothing changed, and labelled the cause no_change; the golden record calls it a sender fault. A console reading the JSON would show 'nothing changed'. This case repeats the shape (sender fault, an unrelated change before, minor CRC errors off the path) on another sender and service, so the suite keeps testing it."
    },
    "mock": true,
    "state": {
