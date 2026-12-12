@@ -1,5 +1,9 @@
 # Bridge Eval
 
+[![ci](https://github.com/PohTeyToe/providius-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/PohTeyToe/providius-demo/actions/workflows/ci.yml)
+
+Live: https://providius-demo.vercel.app
+
 An eval suite for an AI agent that investigates broadcast network incidents through an MCP server. It is shaped after the public description of Providian Bridge, which connects AI clients to network, timing, flow and packet evidence over MCP. Built by Abdallah Safi ([github.com/PohTeyToe](https://github.com/PohTeyToe)) as an independent project. Not affiliated with Providius.
 
 The plant is made up. The incidents are planted, so every cause is known. The model answers are real recorded runs.
