@@ -42,6 +42,7 @@
     ],
     "explanation": "PTP grandmaster gm-a failed (GNSS antenna fault; announce messages stopped) and the plant switched to gm-b at 2026-12-01T14:04:17Z; the offset excursion on leaf-3 made receivers drop packets."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -1040,6 +1041,7 @@
     ],
     "explanation": "Grandmaster gm-a went from clock class 6 to 7 at 2026-12-02T09:37:35Z (GNSS lock lost, grandmaster in holdover); offsets drifted and receivers dropped packets."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -2031,6 +2033,7 @@
     ],
     "explanation": "PTP grandmaster gm-b failed (grandmaster rebooted (power cycle)) and the plant switched to gm-a at 2026-12-03T19:21:57Z; the offset excursion on leaf-3 made receivers drop packets."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -3030,6 +3033,7 @@
     ],
     "explanation": "PTP grandmaster gm-a failed (announce receipt timeout on all boundary clocks) and the plant switched to gm-b at 2026-12-04T11:11:25Z; the offset excursion on leaf-3 made receivers drop packets."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -4019,6 +4023,7 @@
     ],
     "explanation": "The multicast path for 239.20.1.7 changed at 2026-12-01T16:48:13Z (PIM RPF neighbor changed after spine-1 BGP route withdrawal for 10.20.2.0/24), leaving a forwarding gap of 3400 ms."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -5016,6 +5021,7 @@
     ],
     "explanation": "The multicast path for 239.20.1.10 changed at 2026-12-02T21:07:51Z (IGMP querier on leaf-4 changed from 10.20.4.1 to 10.20.4.2; group pruned until receivers re-joined), leaving a forwarding gap of 4100 ms."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -5991,6 +5997,7 @@
     ],
     "explanation": "The multicast path for 239.20.1.4 changed at 2026-12-05T08:30:31Z (static mroute for 239.20.1.4 added on leaf-1 pointing to spine-2), leaving a forwarding gap of 2900 ms."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -6982,6 +6989,7 @@
     ],
     "explanation": "CRC errors started on leaf-2 Et49/1 at 2026-12-02T13:12:54Z, on the path of svc-07."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -7965,6 +7973,7 @@
     ],
     "explanation": "CRC errors started on spine-2 Et3/1 at 2026-12-03T09:57:06Z, on the path of svc-03."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -8939,6 +8948,7 @@
     ],
     "explanation": "CRC errors started on leaf-1 Et49/1 at 2026-12-06T17:43:08Z, on the path of svc-01."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -9908,6 +9918,7 @@
     ],
     "explanation": "CRC errors started on leaf-4 Et50/1 at 2026-12-07T07:55:52Z, on the path of svc-10."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -10874,6 +10885,7 @@
     ],
     "explanation": "leaf-1 Et50/1 hit 99.6 percent and started discarding at 2026-12-01T20:10:44Z (four extra UHD flows from cam-04 joined)."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -11841,6 +11853,7 @@
     ],
     "explanation": "spine-1 Et3/1 hit 100.0 percent and started discarding at 2026-12-04T15:34:29Z (multiviewer subscribed to 14 extra flows)."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -12815,6 +12828,7 @@
     ],
     "explanation": "leaf-2 Et49/1 hit 98.9 percent and started discarding at 2026-12-06T12:18:39Z (replay server pushed a burst of clip transfers)."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -13784,6 +13798,7 @@
     ],
     "explanation": "CHG-4471 on leaf-3 at 2026-12-02T17:59:54Z by ops-jdoe: QoS policy MEDIA-IN edited: DSCP 34 moved from queue 5 to queue 1 (best effort)."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -14759,6 +14774,7 @@
     ],
     "explanation": "CHG-4502 on leaf-4 at 2026-12-05T13:24:47Z by ops-kpatel: ACL MCAST-GUARD applied inbound on Et50/1 with policer 2 Gbps for 239.20.0.0/16."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -15734,6 +15750,7 @@
     ],
     "explanation": "CHG-4519 on spine-2 at 2026-12-07T22:09:15Z by ops-mlee: buffer profile on Et3/1 changed from media-deep to default."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -16719,6 +16736,7 @@
     ],
     "explanation": "CHG-4533 on leaf-1 at 2026-12-08T10:46:21Z by ops-jdoe: ACL EDGE-IN on Et1 replaced; new entry 40 drops UDP fragments."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -17693,6 +17711,7 @@
     ],
     "explanation": "Loss is already present on the first hop out of cam-03; the network hops add none. The sender is at fault, not the network."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -18662,6 +18681,7 @@
     ],
     "explanation": "Loss is already present on the first hop out of replay-02; the network hops add none. The sender is at fault, not the network."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -19638,6 +19658,7 @@
     ],
     "explanation": "Loss is already present on the first hop out of gfx-01; the network hops add none. The sender is at fault, not the network."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -20592,6 +20613,7 @@
     ],
     "explanation": "No network, timing, path or config change before the loss; every network hop is clean. The right answer is that the evidence shows no change."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -21567,6 +21589,7 @@
     ],
     "explanation": "No network, timing, path or config change before the loss; every network hop is clean. The right answer is that the evidence shows no change."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -22544,6 +22567,7 @@
     ],
     "explanation": "No network, timing, path or config change before the loss; every network hop is clean. The right answer is that the evidence shows no change."
    },
+   "origin": null,
    "mock": true,
    "state": {
     "interfaces": [
@@ -23480,6 +23504,972 @@
      }
     ],
     "stale_as_of": "2026-12-08T04:28:37Z"
+   }
+  },
+  {
+   "id": "inc-25",
+   "family": "sender_fault",
+   "service_id": "svc-11",
+   "service_name": "PLAYOUT 1 audio",
+   "alarm_at": "2026-12-09T12:44:38Z",
+   "default_window": {
+    "start": "2026-12-09T11:44:18Z",
+    "end": "2026-12-09T12:54:18Z"
+   },
+   "injection": null,
+   "fault": null,
+   "distractors": [
+    "unrelated_change_before",
+    "minor_crc_elsewhere"
+   ],
+   "golden": {
+    "cause_family": "sender_fault",
+    "affected_component": "playout-01",
+    "component_aliases": [],
+    "cause_at": null,
+    "loss_started_at": "2026-12-09T12:44:18Z",
+    "key_tools": [
+     "get_packet_loss_summary"
+    ],
+    "explanation": "Loss is already present on the first hop out of playout-01; the network hops add none. The sender is at fault, not the network."
+   },
+   "origin": {
+    "found_in": "v2, inc-19 q1 run 1",
+    "run_id": "v2:inc-19:q1:operator_full:r1",
+    "note": "In inc-19 the v2 answer said in prose that loss starts on the sender's first hop and points at cam-03, then labelled the JSON cause no_change. A console reading the JSON would show 'nothing changed'. This case repeats the shape (sender fault, an unrelated change before, minor CRC errors off the path) on another sender and service, so the suite keeps testing that prose and label agree."
+   },
+   "mock": true,
+   "state": {
+    "interfaces": [
+     {
+      "device": "leaf-1",
+      "interface": "Et1",
+      "description": "sender cam-01",
+      "speed_gbps": 25,
+      "peer": "cam-01",
+      "util_avg_pct": 16.1,
+      "util_peak_pct": 18.3,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "leaf-1",
+      "interface": "Et2",
+      "description": "sender cam-02",
+      "speed_gbps": 25,
+      "peer": "cam-02",
+      "util_avg_pct": 18.0,
+      "util_peak_pct": 19.1,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "leaf-1",
+      "interface": "Et3",
+      "description": "sender cam-03",
+      "speed_gbps": 25,
+      "peer": "cam-03",
+      "util_avg_pct": 19.2,
+      "util_peak_pct": 22.6,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "leaf-1",
+      "interface": "Et4",
+      "description": "sender cam-04",
+      "speed_gbps": 25,
+      "peer": "cam-04",
+      "util_avg_pct": 18.3,
+      "util_peak_pct": 23.4,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "leaf-1",
+      "interface": "Et47",
+      "description": "PTP grandmaster gm-a",
+      "speed_gbps": 10,
+      "peer": "gm-a",
+      "util_avg_pct": 0.2,
+      "util_peak_pct": 4.0,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "leaf-1",
+      "interface": "Et49/1",
+      "description": "uplink to spine-1 Et1/1",
+      "speed_gbps": 100,
+      "peer": "spine-1 Et1/1",
+      "util_avg_pct": 29.3,
+      "util_peak_pct": 32.7,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "leaf-1",
+      "interface": "Et50/1",
+      "description": "uplink to spine-2 Et1/1",
+      "speed_gbps": 100,
+      "peer": "spine-2 Et1/1",
+      "util_avg_pct": 21.2,
+      "util_peak_pct": 22.8,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "leaf-2",
+      "interface": "Et1",
+      "description": "sender replay-01",
+      "speed_gbps": 25,
+      "peer": "replay-01",
+      "util_avg_pct": 10.2,
+      "util_peak_pct": 13.6,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "leaf-2",
+      "interface": "Et2",
+      "description": "sender replay-02",
+      "speed_gbps": 25,
+      "peer": "replay-02",
+      "util_avg_pct": 17.4,
+      "util_peak_pct": 23.2,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "leaf-2",
+      "interface": "Et3",
+      "description": "sender gfx-01",
+      "speed_gbps": 25,
+      "peer": "gfx-01",
+      "util_avg_pct": 21.5,
+      "util_peak_pct": 24.1,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "leaf-2",
+      "interface": "Et4",
+      "description": "sender playout-01",
+      "speed_gbps": 25,
+      "peer": "playout-01",
+      "util_avg_pct": 8.8,
+      "util_peak_pct": 13.0,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "leaf-2",
+      "interface": "Et47",
+      "description": "PTP grandmaster gm-b",
+      "speed_gbps": 10,
+      "peer": "gm-b",
+      "util_avg_pct": 0.3,
+      "util_peak_pct": 5.3,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "leaf-2",
+      "interface": "Et49/1",
+      "description": "uplink to spine-1 Et2/1",
+      "speed_gbps": 100,
+      "peer": "spine-1 Et2/1",
+      "util_avg_pct": 35.3,
+      "util_peak_pct": 40.9,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "leaf-2",
+      "interface": "Et50/1",
+      "description": "uplink to spine-2 Et2/1",
+      "speed_gbps": 100,
+      "peer": "spine-2 Et2/1",
+      "util_avg_pct": 32.9,
+      "util_peak_pct": 36.8,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "leaf-3",
+      "interface": "Et1",
+      "description": "receiver switcher-01",
+      "speed_gbps": 25,
+      "peer": "switcher-01",
+      "util_avg_pct": 15.2,
+      "util_peak_pct": 17.5,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "leaf-3",
+      "interface": "Et2",
+      "description": "receiver mv-01",
+      "speed_gbps": 25,
+      "peer": "mv-01",
+      "util_avg_pct": 15.8,
+      "util_peak_pct": 19.4,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "leaf-3",
+      "interface": "Et49/1",
+      "description": "uplink to spine-1 Et3/1",
+      "speed_gbps": 100,
+      "peer": "spine-1 Et3/1",
+      "util_avg_pct": 46.0,
+      "util_peak_pct": 50.0,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "leaf-3",
+      "interface": "Et50/1",
+      "description": "uplink to spine-2 Et3/1",
+      "speed_gbps": 100,
+      "peer": "spine-2 Et3/1",
+      "util_avg_pct": 21.8,
+      "util_peak_pct": 25.9,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "leaf-4",
+      "interface": "Et1",
+      "description": "receiver rec-01",
+      "speed_gbps": 25,
+      "peer": "rec-01",
+      "util_avg_pct": 9.7,
+      "util_peak_pct": 15.5,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "leaf-4",
+      "interface": "Et2",
+      "description": "receiver enc-01",
+      "speed_gbps": 25,
+      "peer": "enc-01",
+      "util_avg_pct": 13.2,
+      "util_peak_pct": 18.9,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "leaf-4",
+      "interface": "Et49/1",
+      "description": "uplink to spine-1 Et4/1",
+      "speed_gbps": 100,
+      "peer": "spine-1 Et4/1",
+      "util_avg_pct": 45.9,
+      "util_peak_pct": 47.8,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "leaf-4",
+      "interface": "Et50/1",
+      "description": "uplink to spine-2 Et4/1",
+      "speed_gbps": 100,
+      "peer": "spine-2 Et4/1",
+      "util_avg_pct": 40.5,
+      "util_peak_pct": 41.5,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "spine-1",
+      "interface": "Et1/1",
+      "description": "downlink to leaf-1 Et49/1",
+      "speed_gbps": 100,
+      "peer": "leaf-1 Et49/1",
+      "util_avg_pct": 42.0,
+      "util_peak_pct": 47.1,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "spine-1",
+      "interface": "Et2/1",
+      "description": "downlink to leaf-2 Et49/1",
+      "speed_gbps": 100,
+      "peer": "leaf-2 Et49/1",
+      "util_avg_pct": 39.9,
+      "util_peak_pct": 45.5,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "spine-1",
+      "interface": "Et3/1",
+      "description": "downlink to leaf-3 Et49/1",
+      "speed_gbps": 100,
+      "peer": "leaf-3 Et49/1",
+      "util_avg_pct": 26.1,
+      "util_peak_pct": 27.3,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "spine-1",
+      "interface": "Et4/1",
+      "description": "downlink to leaf-4 Et49/1",
+      "speed_gbps": 100,
+      "peer": "leaf-4 Et49/1",
+      "util_avg_pct": 37.8,
+      "util_peak_pct": 43.6,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "spine-2",
+      "interface": "Et1/1",
+      "description": "downlink to leaf-1 Et50/1",
+      "speed_gbps": 100,
+      "peer": "leaf-1 Et50/1",
+      "util_avg_pct": 20.6,
+      "util_peak_pct": 24.1,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "spine-2",
+      "interface": "Et2/1",
+      "description": "downlink to leaf-2 Et50/1",
+      "speed_gbps": 100,
+      "peer": "leaf-2 Et50/1",
+      "util_avg_pct": 33.2,
+      "util_peak_pct": 35.5,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "spine-2",
+      "interface": "Et3/1",
+      "description": "downlink to leaf-3 Et50/1",
+      "speed_gbps": 100,
+      "peer": "leaf-3 Et50/1",
+      "util_avg_pct": 24.1,
+      "util_peak_pct": 25.5,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     },
+     {
+      "device": "spine-2",
+      "interface": "Et4/1",
+      "description": "downlink to leaf-4 Et50/1",
+      "speed_gbps": 100,
+      "peer": "leaf-4 Et50/1",
+      "util_avg_pct": 36.7,
+      "util_peak_pct": 39.1,
+      "util_peak_at": null,
+      "crc_errors": 0,
+      "input_errors": 0,
+      "output_discards": 0,
+      "first_error_at": null,
+      "link_state": "up",
+      "link_flaps": 0
+     }
+    ],
+    "counter_events": [
+     {
+      "at": "2026-12-09T10:52:18Z",
+      "device": "leaf-4",
+      "interface": "Et2",
+      "crc_errors": 5,
+      "input_errors": 12
+     }
+    ],
+    "ptp": {
+     "domain": 127,
+     "profile": "SMPTE ST 2059-2",
+     "active_grandmaster": {
+      "id": "gm-a",
+      "clock_identity": "08-00-11-FF-FE-21-0A-01",
+      "clock_class": 6,
+      "priority1": 100,
+      "time_source": "GNSS"
+     },
+     "backup_grandmaster": {
+      "id": "gm-b",
+      "clock_identity": "08-00-11-FF-FE-21-0B-02",
+      "clock_class": 6,
+      "priority1": 110,
+      "time_source": "GNSS"
+     },
+     "events": [],
+     "max_abs_offset_from_master_ns": {
+      "leaf-1": 250,
+      "leaf-2": 240,
+      "leaf-3": 143,
+      "leaf-4": 79
+     }
+    },
+    "multicast": {
+     "239.20.1.1": {
+      "group": "239.20.1.1",
+      "service_id": "svc-01",
+      "source": "10.20.1.11",
+      "path": [
+       "cam-01 -> leaf-1 Et1",
+       "leaf-1 Et49/1 -> spine-1 Et1/1",
+       "spine-1 Et3/1 -> leaf-3 Et49/1",
+       "leaf-3 Et1 -> switcher-01",
+       "leaf-3 Et2 -> mv-01"
+      ],
+      "history": []
+     },
+     "239.20.2.1": {
+      "group": "239.20.2.1",
+      "service_id": "svc-02",
+      "source": "10.20.1.11",
+      "path": [
+       "cam-01 -> leaf-1 Et1",
+       "leaf-1 Et49/1 -> spine-1 Et1/1",
+       "spine-1 Et3/1 -> leaf-3 Et49/1",
+       "leaf-3 Et1 -> switcher-01",
+       "spine-1 Et4/1 -> leaf-4 Et49/1",
+       "leaf-4 Et1 -> rec-01"
+      ],
+      "history": []
+     },
+     "239.20.1.3": {
+      "group": "239.20.1.3",
+      "service_id": "svc-03",
+      "source": "10.20.1.12",
+      "path": [
+       "cam-02 -> leaf-1 Et2",
+       "leaf-1 Et50/1 -> spine-2 Et1/1",
+       "spine-2 Et3/1 -> leaf-3 Et50/1",
+       "leaf-3 Et1 -> switcher-01",
+       "leaf-3 Et2 -> mv-01"
+      ],
+      "history": []
+     },
+     "239.20.1.4": {
+      "group": "239.20.1.4",
+      "service_id": "svc-04",
+      "source": "10.20.1.13",
+      "path": [
+       "cam-03 -> leaf-1 Et3",
+       "leaf-1 Et49/1 -> spine-1 Et1/1",
+       "spine-1 Et3/1 -> leaf-3 Et49/1",
+       "leaf-3 Et1 -> switcher-01",
+       "spine-1 Et4/1 -> leaf-4 Et49/1",
+       "leaf-4 Et1 -> rec-01"
+      ],
+      "history": []
+     },
+     "239.20.1.5": {
+      "group": "239.20.1.5",
+      "service_id": "svc-05",
+      "source": "10.20.1.14",
+      "path": [
+       "cam-04 -> leaf-1 Et4",
+       "leaf-1 Et50/1 -> spine-2 Et1/1",
+       "spine-2 Et3/1 -> leaf-3 Et50/1",
+       "leaf-3 Et1 -> switcher-01",
+       "leaf-3 Et2 -> mv-01"
+      ],
+      "history": []
+     },
+     "239.20.1.6": {
+      "group": "239.20.1.6",
+      "service_id": "svc-06",
+      "source": "10.20.2.21",
+      "path": [
+       "replay-01 -> leaf-2 Et1",
+       "leaf-2 Et49/1 -> spine-1 Et2/1",
+       "spine-1 Et3/1 -> leaf-3 Et49/1",
+       "leaf-3 Et1 -> switcher-01",
+       "leaf-3 Et2 -> mv-01"
+      ],
+      "history": []
+     },
+     "239.20.1.7": {
+      "group": "239.20.1.7",
+      "service_id": "svc-07",
+      "source": "10.20.2.22",
+      "path": [
+       "replay-02 -> leaf-2 Et2",
+       "leaf-2 Et49/1 -> spine-1 Et2/1",
+       "spine-1 Et3/1 -> leaf-3 Et49/1",
+       "leaf-3 Et1 -> switcher-01",
+       "spine-1 Et4/1 -> leaf-4 Et49/1",
+       "leaf-4 Et1 -> rec-01"
+      ],
+      "history": []
+     },
+     "239.20.1.8": {
+      "group": "239.20.1.8",
+      "service_id": "svc-08",
+      "source": "10.20.2.23",
+      "path": [
+       "gfx-01 -> leaf-2 Et3",
+       "leaf-2 Et49/1 -> spine-1 Et2/1",
+       "spine-1 Et3/1 -> leaf-3 Et49/1",
+       "leaf-3 Et1 -> switcher-01",
+       "leaf-3 Et2 -> mv-01"
+      ],
+      "history": []
+     },
+     "239.20.1.9": {
+      "group": "239.20.1.9",
+      "service_id": "svc-09",
+      "source": "10.20.2.23",
+      "path": [
+       "gfx-01 -> leaf-2 Et3",
+       "leaf-2 Et50/1 -> spine-2 Et2/1",
+       "spine-2 Et3/1 -> leaf-3 Et50/1",
+       "leaf-3 Et1 -> switcher-01",
+       "leaf-3 Et2 -> mv-01"
+      ],
+      "history": []
+     },
+     "239.20.1.10": {
+      "group": "239.20.1.10",
+      "service_id": "svc-10",
+      "source": "10.20.2.24",
+      "path": [
+       "playout-01 -> leaf-2 Et4",
+       "leaf-2 Et50/1 -> spine-2 Et2/1",
+       "spine-2 Et4/1 -> leaf-4 Et50/1",
+       "leaf-4 Et1 -> rec-01",
+       "leaf-4 Et2 -> enc-01"
+      ],
+      "history": []
+     },
+     "239.20.2.10": {
+      "group": "239.20.2.10",
+      "service_id": "svc-11",
+      "source": "10.20.2.24",
+      "path": [
+       "playout-01 -> leaf-2 Et4",
+       "leaf-2 Et50/1 -> spine-2 Et2/1",
+       "spine-2 Et4/1 -> leaf-4 Et50/1",
+       "leaf-4 Et1 -> rec-01",
+       "leaf-4 Et2 -> enc-01"
+      ],
+      "history": []
+     },
+     "239.20.2.4": {
+      "group": "239.20.2.4",
+      "service_id": "svc-12",
+      "source": "10.20.1.13",
+      "path": [
+       "cam-03 -> leaf-1 Et3",
+       "leaf-1 Et49/1 -> spine-1 Et1/1",
+       "spine-1 Et3/1 -> leaf-3 Et49/1",
+       "leaf-3 Et1 -> switcher-01",
+       "spine-1 Et4/1 -> leaf-4 Et49/1",
+       "leaf-4 Et1 -> rec-01"
+      ],
+      "history": []
+     }
+    },
+    "changes": [
+     {
+      "change_id": "CHG-4698",
+      "at": "2026-12-09T12:04:18Z",
+      "device": "leaf-1",
+      "user": "ops-kpatel",
+      "summary": "SNMP community and syslog server address updated"
+     }
+    ],
+    "packet": {
+     "service_id": "svc-11",
+     "group": "239.20.2.10",
+     "hops": [
+      {
+       "hop": 1,
+       "link": "playout-01 -> leaf-2 Et4",
+       "packets_expected": 48000,
+       "packets_lost": 297,
+       "loss_pct": 0.62,
+       "first_loss_at": "2026-12-09T12:44:18Z"
+      },
+      {
+       "hop": 2,
+       "link": "leaf-2 Et50/1 -> spine-2 Et2/1",
+       "packets_expected": 48000,
+       "packets_lost": 297,
+       "loss_pct": 0.62,
+       "first_loss_at": "2026-12-09T12:44:18Z"
+      },
+      {
+       "hop": 3,
+       "link": "spine-2 Et4/1 -> leaf-4 Et50/1",
+       "packets_expected": 48000,
+       "packets_lost": 297,
+       "loss_pct": 0.62,
+       "first_loss_at": "2026-12-09T12:44:18Z"
+      },
+      {
+       "hop": 4,
+       "link": "leaf-4 Et1 -> rec-01",
+       "packets_expected": 48000,
+       "packets_lost": 297,
+       "loss_pct": 0.62,
+       "first_loss_at": "2026-12-09T12:44:18Z"
+      },
+      {
+       "hop": 5,
+       "link": "leaf-4 Et2 -> enc-01",
+       "packets_expected": 48000,
+       "packets_lost": 297,
+       "loss_pct": 0.62,
+       "first_loss_at": "2026-12-09T12:44:18Z"
+      }
+     ],
+     "first_hop_with_loss": "playout-01 -> leaf-2 Et4",
+     "receiver_side": null
+    },
+    "health": [
+     {
+      "service_id": "svc-01",
+      "name": "CAM 1 video",
+      "essence": "ST 2110-20",
+      "group": "239.20.1.1",
+      "sender": "cam-01",
+      "receivers": [
+       "switcher-01",
+       "mv-01"
+      ],
+      "status": "ok",
+      "since": null,
+      "rtp_seq_gaps": 0,
+      "receivers_reporting_loss": []
+     },
+     {
+      "service_id": "svc-02",
+      "name": "CAM 1 audio",
+      "essence": "ST 2110-30",
+      "group": "239.20.2.1",
+      "sender": "cam-01",
+      "receivers": [
+       "switcher-01",
+       "rec-01"
+      ],
+      "status": "ok",
+      "since": null,
+      "rtp_seq_gaps": 0,
+      "receivers_reporting_loss": []
+     },
+     {
+      "service_id": "svc-03",
+      "name": "CAM 2 video",
+      "essence": "ST 2110-20",
+      "group": "239.20.1.3",
+      "sender": "cam-02",
+      "receivers": [
+       "switcher-01",
+       "mv-01"
+      ],
+      "status": "ok",
+      "since": null,
+      "rtp_seq_gaps": 0,
+      "receivers_reporting_loss": []
+     },
+     {
+      "service_id": "svc-04",
+      "name": "CAM 3 video",
+      "essence": "ST 2110-20",
+      "group": "239.20.1.4",
+      "sender": "cam-03",
+      "receivers": [
+       "switcher-01",
+       "rec-01"
+      ],
+      "status": "ok",
+      "since": null,
+      "rtp_seq_gaps": 0,
+      "receivers_reporting_loss": []
+     },
+     {
+      "service_id": "svc-05",
+      "name": "CAM 4 video",
+      "essence": "ST 2110-20",
+      "group": "239.20.1.5",
+      "sender": "cam-04",
+      "receivers": [
+       "switcher-01",
+       "mv-01"
+      ],
+      "status": "ok",
+      "since": null,
+      "rtp_seq_gaps": 0,
+      "receivers_reporting_loss": []
+     },
+     {
+      "service_id": "svc-06",
+      "name": "REPLAY 1 video",
+      "essence": "ST 2110-20",
+      "group": "239.20.1.6",
+      "sender": "replay-01",
+      "receivers": [
+       "switcher-01",
+       "mv-01"
+      ],
+      "status": "ok",
+      "since": null,
+      "rtp_seq_gaps": 0,
+      "receivers_reporting_loss": []
+     },
+     {
+      "service_id": "svc-07",
+      "name": "REPLAY 2 video",
+      "essence": "ST 2110-20",
+      "group": "239.20.1.7",
+      "sender": "replay-02",
+      "receivers": [
+       "switcher-01",
+       "rec-01"
+      ],
+      "status": "ok",
+      "since": null,
+      "rtp_seq_gaps": 0,
+      "receivers_reporting_loss": []
+     },
+     {
+      "service_id": "svc-08",
+      "name": "GFX 1 key",
+      "essence": "ST 2110-20",
+      "group": "239.20.1.8",
+      "sender": "gfx-01",
+      "receivers": [
+       "switcher-01",
+       "mv-01"
+      ],
+      "status": "ok",
+      "since": null,
+      "rtp_seq_gaps": 0,
+      "receivers_reporting_loss": []
+     },
+     {
+      "service_id": "svc-09",
+      "name": "GFX 1 fill",
+      "essence": "ST 2110-20",
+      "group": "239.20.1.9",
+      "sender": "gfx-01",
+      "receivers": [
+       "switcher-01",
+       "mv-01"
+      ],
+      "status": "ok",
+      "since": null,
+      "rtp_seq_gaps": 0,
+      "receivers_reporting_loss": []
+     },
+     {
+      "service_id": "svc-10",
+      "name": "PLAYOUT 1 video",
+      "essence": "ST 2110-20",
+      "group": "239.20.1.10",
+      "sender": "playout-01",
+      "receivers": [
+       "rec-01",
+       "enc-01"
+      ],
+      "status": "ok",
+      "since": null,
+      "rtp_seq_gaps": 0,
+      "receivers_reporting_loss": []
+     },
+     {
+      "service_id": "svc-11",
+      "name": "PLAYOUT 1 audio",
+      "essence": "ST 2110-30",
+      "group": "239.20.2.10",
+      "sender": "playout-01",
+      "receivers": [
+       "rec-01",
+       "enc-01"
+      ],
+      "status": "degraded",
+      "since": "2026-12-09T12:44:18Z",
+      "rtp_seq_gaps": 2899,
+      "receivers_reporting_loss": [
+       "rec-01",
+       "enc-01"
+      ]
+     },
+     {
+      "service_id": "svc-12",
+      "name": "CAM 3 audio",
+      "essence": "ST 2110-30",
+      "group": "239.20.2.4",
+      "sender": "cam-03",
+      "receivers": [
+       "switcher-01",
+       "rec-01"
+      ],
+      "status": "ok",
+      "since": null,
+      "rtp_seq_gaps": 0,
+      "receivers_reporting_loss": []
+     }
+    ],
+    "alarms": [
+     {
+      "at": "2026-12-09T12:44:38Z",
+      "severity": "major",
+      "source": "svc-11",
+      "type": "service",
+      "message": "svc-11 (PLAYOUT 1 audio) packet loss above threshold at receiver monitor"
+     }
+    ],
+    "stale_as_of": "2026-12-09T11:54:18Z"
    }
   }
  ]

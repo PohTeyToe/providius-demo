@@ -113,8 +113,9 @@ def run_one(version, q, repeat, role, out_path, inputs_hash, timeout=420):
 
 def inputs_hash(version, q, role):
     cfg = VERSIONS[version]
-    with open(os.path.join(ROOT, "dataset", "incidents.json"), "rb") as f:
-        inc_sha = hashlib.sha256(f.read()).hexdigest()
+    with open(os.path.join(ROOT, "dataset", "incidents.json"), encoding="utf-8") as f:
+        inc = next(i for i in json.load(f)["incidents"] if i["id"] == q["incident_id"])
+    inc_sha = hashlib.sha256(json.dumps(inc["state"], sort_keys=True).encode()).hexdigest()  # what the server serves for this incident
     with open(os.path.join(ROOT, "bridge_mcp", "core.py"), "rb") as f:
         core_sha = hashlib.sha256(f.read()).hexdigest()
     blob = json.dumps({"cfg": cfg, "prompt": q["prompt"], "role": role, "incidents": inc_sha, "core": core_sha}, sort_keys=True)

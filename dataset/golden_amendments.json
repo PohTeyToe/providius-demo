@@ -1,0 +1,13 @@
+{
+ "note": "Golden records in incidents.json were written before any run and are never edited. A golden record found to be wrong after a run is amended here, with the run that exposed it and why. The grader applies these on top.",
+ "amendments": [
+  {
+   "incident_id": "inc-07",
+   "added_on": "2026-12-12",
+   "found_in": "v2 runs, all 15 (every question, every repeat) answered config_change on leaf-1",
+   "original": {"cause_family": "multicast_path", "affected_component": "239.20.1.4"},
+   "accept_also": {"cause_family": "config_change", "affected_component": ["leaf-1", "CHG-4388"]},
+   "why": "The planted cause is a static mroute added on leaf-1 by change CHG-4388, which then moved the path. 'What changed?' is answered correctly by either the config change or the path change it caused. The golden record allowed only one, so 15 correct answers were graded wrong. The agent was right; the label was ambiguous."
+  }
+ ]
+}

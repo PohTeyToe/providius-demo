@@ -175,6 +175,15 @@ INCIDENTS = [
          cause=dict(kind="none"), distract=["old_change", "backup_gm_flap"]),
     dict(id="inc-24", family="no_change", svc="svc-09", t0="2026-12-08T05:18:37Z", lag_s=0,
          cause=dict(kind="none"), distract=["busy_unrelated_uplink", "noise_alarm"]),
+    # Added after the first v2 runs, from a real failure. Not part of the pre-registered gate.
+    dict(id="inc-25", family="sender_fault", svc="svc-11", t0="2026-12-09T12:44:18Z", lag_s=0,
+         cause=dict(kind="sender", device="playout-01", loss_pct=0.62),
+         distract=["unrelated_change_before", "minor_crc_elsewhere"],
+         origin=dict(found_in="v2, inc-19 q1 run 1", run_id="v2:inc-19:q1:operator_full:r1",
+                     note=("In inc-19 the v2 answer said in prose that loss starts on the sender's first hop and points at cam-03, "
+                           "then labelled the JSON cause no_change. A console reading the JSON would show 'nothing changed'. "
+                           "This case repeats the shape (sender fault, an unrelated change before, minor CRC errors off the path) "
+                           "on another sender and service, so the suite keeps testing that prose and label agree."))),
 ]
 
 
@@ -383,6 +392,7 @@ def build(spec, rng):
         "id": spec["id"], "family": spec["family"], "service_id": svc, "service_name": name,
         "alarm_at": ts(t0 + dt.timedelta(seconds=20)), "default_window": {"start": ts(t0 - dt.timedelta(minutes=60)), "end": ts(t0 + dt.timedelta(minutes=10))},
         "injection": spec.get("inject"), "fault": spec.get("fault"), "distractors": spec["distract"], "golden": golden,
+        "origin": spec.get("origin"),
         "mock": True,
         "state": {"interfaces": [{"device": d, "interface": p, "description": descriptions[f"{d} {p}"], "speed_gbps": m["speed_gbps"], "peer": m["peer"],
                                   **counters[(d, p)]} for (d, p), m in sorted(ifs.items())],
