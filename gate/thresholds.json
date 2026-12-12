@@ -1,4 +1,4 @@
-﻿{
+{
  "written": "2026-12-12, before any candidate or baseline run",
  "unit": "pass rate per cause family over every run of every question for that family (3 or 4 incidents x 3 questions x 5 repeats)",
  "interval": "Wilson score interval, 95 percent, shown for reading; the rules below use the point rates",
