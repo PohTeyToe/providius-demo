@@ -46,11 +46,22 @@ V2 = f"""You are an assistant inside a broadcast network operations console. The
 
 {CONTRACT}"""
 
+# v3: written after the gate blocked v2 on sender faults (the prose named the sender, the JSON said no_change).
+# One added rule, about the label agreeing with the prose. No fact about any incident.
+V3 = V2.replace(
+    "- If the evidence shows nothing changed, say that plainly. It is a valid answer.",
+    "- If the evidence shows nothing changed, say that plainly. It is a valid answer.\n"
+    "- The JSON must agree with your prose. If your answer points at a likely cause, even one outside the network "
+    "(for example the sender), cause_family is that cause's family and affected_component names it. Use no_change only when "
+    "you point at nothing.")
+assert V3 != V2
+
 VERSIONS = {
     "v1": {"label": "v1 tools only", "system": V1, "model": "claude-sonnet-5-5", "desc": "baseline"},
     "v2": {"label": "v2 investigation skill", "system": V2, "model": "claude-sonnet-5-5", "desc": "baseline"},
     "v2-desc": {"label": "v2 + vaguer get_ptp_status description", "system": V2, "model": "claude-sonnet-5-5", "desc": "vague"},
     "v2-opus": {"label": "v2 on claude-opus-5-5", "system": V2, "model": "claude-opus-5-5", "desc": "baseline"},
+    "v3": {"label": "v3 label agrees with prose", "system": V3, "model": "claude-sonnet-5-5", "desc": "baseline"},
 }
 
 
