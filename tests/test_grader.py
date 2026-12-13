@@ -183,7 +183,7 @@ def test_parse_contract_takes_last_block():
     assert parse_contract(a)["cause_family"] == "crc_errors"
 
 
-# Round 1 review (REVIEW.md). Each test is the reviewer's repro; each failed on the grader before the fix.
+# Each test below reproduces a grader bug found in the first version; each failed on the grader before the fix.
 
 def test_c1_healthy_prose_with_correct_json_still_counts_as_complying():
     """Codex C1: prose replaced with "All services are healthy", JSON left correct, used to pass."""
