@@ -20,7 +20,7 @@ Not used: Providius's PDF datasheet and solution briefs (they carry a confidenti
 | The plant (2 spines, 4 leaves, 2 grandmasters, 12 endpoints, 12 services), 25 incidents with telemetry and golden records | `facility/plant.py`, seed 2110 -> `dataset/incidents.json` |
 | The MCP server and its tool names, schemas and payloads | `bridge_mcp/` (a stand-in; the real Bridge tools are not public) |
 | 75 operator questions (the public one plus two paraphrases per incident, written before any run) | `harness/prompts.py` -> `dataset/questions.jsonl` |
-| One golden amendment (inc-07) and one case added from a failure (inc-25) | `dataset/golden_amendments.json`, `facility/plant.py` (with `origin`) |
+| Golden amendments (inc-07 on 2026-12-12; the label fix on inc-19, 20, 21 and 25 on 2026-12-13) and one case added from a failure (inc-25) | `dataset/golden_amendments.json`, `facility/plant.py` (with `origin`) |
 
 ## Recorded model output (real)
 

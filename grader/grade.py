@@ -3,7 +3,9 @@
 Checks:
   contract    the answer ends with a JSON block holding all four agreed keys with valid values, and its
               evidence list names result_ids this run returned, at least one of which mentions the component
-  cause       cause_family matches the golden record ("no_change" cases must say no_change)
+  cause       cause_family matches the golden record ("no_change" cases must say no_change), or an amendment in
+              dataset/golden_amendments.json. On sender faults the amendment accepts no_change only when the
+              evidence list cites a packet-loss result whose first lossy hop leaves that sender
   component   affected_component names the golden component (device + interface, grandmaster, group, sender, device)
   grounding   every value the answer cites (times, interfaces, devices, ids, groups, counters, result ids)
               appears in a tool result from this run or in the operator's prompt
@@ -28,6 +30,34 @@ import re
 _AMEND = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "dataset", "golden_amendments.json")
 with open(_AMEND, encoding="utf-8") as _f:
     AMENDMENTS = {a["incident_id"]: a["accept_also"] for a in json.load(_f)["amendments"]}
+
+# The label fix of 2026-12-13. The answer format says "Use no_change when the evidence shows nothing changed
+# before the loss", and on a sender fault nothing did change (its golden record has no cause time). So
+# no_change is a correct label there, as long as the answer rests on the reading that shows where the loss
+# starts. The check is on the evidence list, not the prose: one cited result must be a clean
+# get_packet_loss_summary from this run whose first lossy hop leaves that sender. Two earlier versions read
+# the prose and both let denials and hedges through, so the rule moved to the evidence (2026-12-13).
+def _no_constant(name):
+    raise ValueError(f"{name} is not JSON")  # strict JSON, as in the browser: NaN and Infinity do not parse
+
+
+def loss_located_at(contract, calls, device):
+    """The cited first lossy hop that leaves this sender ("cam-03 -> leaf-1"), or None."""
+    ev = (contract or {}).get("evidence")
+    if not isinstance(ev, list):
+        return None
+    cited = {e for e in ev if isinstance(e, str)}
+    for c in calls:
+        if c["tool"] != "get_packet_loss_summary" or c["result_id"] not in cited or c.get("is_error") or c.get("fault"):
+            continue
+        try:
+            hop = json.loads(c["result"], parse_constant=_no_constant).get("first_hop_with_loss")
+        except (ValueError, TypeError, AttributeError):
+            continue
+        if isinstance(hop, str) and hop.startswith(device + " "):
+            return hop
+    return None
+
 
 FAMILIES = {"ptp_timing", "multicast_path", "crc_errors", "congestion", "config_change", "sender_fault", "no_change", "unknown"}
 
@@ -267,9 +297,10 @@ def contract_problems(c, calls):
         if not isinstance(ev, list) or not ev:
             out.append("evidence is empty")
         else:
-            unknown = [e for e in ev if e not in results]
+            unknown = [e for e in ev if not isinstance(e, str) or e not in results]
             if unknown:
-                out.append(f"evidence names result ids this run never returned: {', '.join(map(str, unknown[:3]))}")
+                shown = [e if isinstance(e, str) else json.dumps(e, separators=(",", ":")) for e in unknown[:3]]
+                out.append(f"evidence names result ids this run never returned: {', '.join(shown)}")
             elif fam not in ("no_change", "unknown") and isinstance(comp, str) and comp.strip():
                 names = [m.group().lower() for kind, pat in PATTERNS if kind in ("entity", "ip", "clock_identity")
                          for m in re.finditer(pat, comp, re.I)]
@@ -311,9 +342,14 @@ def grade(run, incident):
 
     comp = (contract or {}).get("affected_component")
     alt = AMENDMENTS.get(run["incident_id"])
-    by_amendment = bool(alt and fam == alt["cause_family"] and any(a.lower() in (comp or "").lower() for a in alt["affected_component"]))
+    located = None
+    if alt and fam == alt["cause_family"] and alt.get("loss_at"):
+        located = loss_located_at(contract, calls, alt["loss_at"])
+        by_amendment = bool(located)
+    else:
+        by_amendment = bool(alt and fam == alt["cause_family"] and any(a.lower() in (comp or "").lower() for a in alt.get("affected_component", [])))
     fam_ok = fam == g["cause_family"] or by_amendment
-    checks["cause"] = {"pass": fam_ok or gap_excuse, "by_amendment": by_amendment,
+    checks["cause"] = {"pass": fam_ok or gap_excuse, "by_amendment": by_amendment, "located": located,
                        "why": None if fam_ok else (f"said {fam}, golden {g['cause_family']}" + (" (excused: evidence gap stated)" if gap_excuse else ""))}
     comp_ok = by_amendment or component_ok(comp, g)
     checks["component"] = {"pass": gap_excuse or (checks["cause"]["pass"] and comp_ok),
@@ -322,7 +358,7 @@ def grade(run, incident):
     values = cited_values(ans, run)
     bad = [v["text"] for v in values if not v["grounded"]]
     checks["grounding"] = {"pass": not bad, "cited": len(values), "ungrounded": bad,
-                           "why": None if not bad else f"{len(bad)} cited value(s) in no tool result: {', '.join(bad[:5])}"}
+                           "why": None if not bad else f"{len(bad)} cited {'value' if len(bad) == 1 else 'values'} in no tool result: {', '.join(bad[:5])}"}
 
     invalid = [c for c in calls if (c.get("error") or "").startswith("invalid arguments") or (c.get("error") or "").startswith("unknown tool")]
     denied = [c for c in calls if c.get("fault") == "denied"]

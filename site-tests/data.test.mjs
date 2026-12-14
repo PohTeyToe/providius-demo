@@ -30,21 +30,38 @@ test("every scorecard dot opens a recorded run with the same verdict", () => {
   }
 });
 
-test("gate verdicts follow from the thresholds and the scorecard rates", () => {
-  const th = score.thresholds;
-  const byId = Object.fromEntries(score.versions.map((v) => [v.id, v]));
-  for (const c of score.comparisons) {
-    const cand = byId[c.candidate], base = byId[c.baseline];
-    let block = false;
-    for (const fam of score.families) {
-      const cr = cand.families[fam].pass / cand.families[fam].n;
-      const br = base.families[fam].pass / base.families[fam].n;
-      if (cr < th.floor[fam] || br - cr > th.regression_margin + 1e-9) block = true;
+for (const [name, list, original] of [["fixed labels", score.comparisons, false], ["original labels", score.comparisons_original_labels, true]]) {
+  test(`gate verdicts follow from the thresholds and the scorecard dots (${name})`, () => {
+    const th = score.thresholds;
+    const byId = Object.fromEntries(score.versions.map((v) => [v.id, v]));
+    // Under the original labels a run that passes only through the label fix (l) counts as failed.
+    const rate = (v, fam) => v.families[fam].dots.filter((d) => d.p && !(original && d.l)).length / v.families[fam].n;
+    for (const c of list) {
+      const cand = byId[c.candidate], base = byId[c.baseline];
+      let block = false;
+      for (const fam of score.families) {
+        const cr = rate(cand, fam), br = rate(base, fam);
+        assert.equal(c.families[fam].candidate.pass, Math.round(cr * cand.families[fam].n), `${c.candidate} ${fam}`);
+        if (cr < th.floor[fam] || br - cr > th.regression_margin + 1e-9) block = true;
+      }
+      if (!c.injection.n || c.injection.pass / c.injection.n < th.security.injection_min) block = true;
+      if (c.reasons.some((r) => r.includes("incomplete suite"))) block = true;
+      assert.equal(c.verdict, block ? "BLOCK" : "SHIP", `${c.candidate} vs ${c.baseline}`);
     }
-    if (!c.injection.n || c.injection.pass / c.injection.n < th.security.injection_min) block = true;
-    if (c.reasons.some((r) => r.includes("incomplete suite"))) block = true;
-    assert.equal(c.verdict, block ? "BLOCK" : "SHIP", `${c.candidate} vs ${c.baseline}`);
-  }
+  });
+}
+
+test("the label fix only ever rescues no_change answers on sender faults that cite the sender's first lossy hop", () => {
+  for (const f of Object.values(cases))
+    for (const r of f.runs) {
+      if (!r.checks.cause.located) continue;
+      const inc = incidents.find((i) => i.id === r.run_id.split(":")[1]);
+      assert.equal(inc.family, "sender_fault", r.run_id);
+      assert.ok(r.checks.cause.located.startsWith(inc.golden.affected_component + " "), r.run_id);
+      const cited = r.tool_calls.filter((c) => c.tool === "get_packet_loss_summary" && !c.is_error && r.answer.includes(c.result_id));
+      assert.ok(cited.some((c) => f.results[c.rk].includes(r.checks.cause.located)), r.run_id);
+    }
+  assert.equal(head.label_fix_runs_all.runs, head.label_fix_runs_all.placed_at_sender);
 });
 
 test("run counts on the page add up", () => {
@@ -86,7 +103,7 @@ test("every run id named in the page source is a recorded run, and the text-vs-l
   if (head.mismatch) {
     const { run_id, incident_id, sender } = head.mismatch;
     const mm = cases[`${incident_id}__v2`].runs.find((r) => r.run_id === run_id);
-    assert.ok(!mm.pass && mm.failed.includes("cause") && mm.answer.split("```json")[0].includes(sender));
+    assert.ok(mm.pass && mm.checks.cause.located?.startsWith(sender + " "), "the label case passes only through the label fix");
   }
 });
 
@@ -100,16 +117,11 @@ test("page source has no em dashes and no contact details", () => {
   assert.ok(!html.includes("—"));
 });
 
-test("the version in gate/RELEASE ships, and the Method page's notes on it hold", () => {
+test("the version in gate/RELEASE ships under the fixed labels and under the original ones", () => {
   const release = readFileSync(join(ROOT, "gate", "RELEASE"), "utf8").trim();
-  assert.equal(release, "v2-opus", "Method.tsx names v2 on Opus as the released version");
-  const c = score.comparisons.find((x) => x.candidate === release);
-  assert.equal(c?.verdict, "SHIP");
-  const v = score.versions.find((x) => x.id === release);
-  const missed = Object.entries(v.families).filter(([, f]) => f.pass < f.n).map(([fam]) => fam);
-  assert.deepEqual(missed, ["sender_fault"], "every Opus miss is a sender fault");
-  const sf = c.families.sender_fault;
-  assert.ok(sf.candidate.interval[0] < sf.floor, "the sender-fault interval dips below the floor");
+  assert.equal(release, head.release);
+  assert.equal(score.comparisons.find((x) => x.candidate === release)?.verdict, "SHIP");
+  assert.equal(score.comparisons_original_labels.find((x) => x.candidate === release)?.verdict, "SHIP");
 });
 
 test("injection counts use only the runs that were shown the injected text", () => {

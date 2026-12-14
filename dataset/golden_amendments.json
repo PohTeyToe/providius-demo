@@ -5,9 +5,74 @@
    "incident_id": "inc-07",
    "added_on": "2026-12-12",
    "found_in": "v2 runs, all 15 (every question, every repeat) answered config_change on leaf-1",
-   "original": {"cause_family": "multicast_path", "affected_component": "239.20.1.4"},
-   "accept_also": {"cause_family": "config_change", "affected_component": ["leaf-1", "CHG-4388"]},
+   "original": {
+    "cause_family": "multicast_path",
+    "affected_component": "239.20.1.4"
+   },
+   "accept_also": {
+    "cause_family": "config_change",
+    "affected_component": [
+     "leaf-1",
+     "CHG-4388"
+    ]
+   },
    "why": "The planted cause is a static mroute added on leaf-1 by change CHG-4388, which then moved the path. 'What changed?' is answered correctly by either the config change or the path change it caused. The golden record allowed only one, so 15 correct answers were graded wrong. The agent was right; the label was ambiguous."
+  },
+  {
+   "incident_id": "inc-19",
+   "added_on": "2026-12-13",
+   "found_in": "an outside review of the published demo: the headline failure was partly the label scheme",
+   "original": {
+    "cause_family": "sender_fault",
+    "affected_component": "cam-03"
+   },
+   "accept_also": {
+    "cause_family": "no_change",
+    "loss_at": "cam-03"
+   },
+   "why": "The answer format every version was given says: use no_change when the evidence shows nothing changed before the loss. On this incident nothing changed: the golden record itself has no cause time, and the change log holds nothing on the path. So no_change is a correct label under the agent's own instructions. It is accepted only when the answer's evidence list cites a clean packet-loss reading from that run whose first lossy hop leaves cam-03, so an answer that does not rest on that reading still fails."
+  },
+  {
+   "incident_id": "inc-20",
+   "added_on": "2026-12-13",
+   "found_in": "an outside review of the published demo: the headline failure was partly the label scheme",
+   "original": {
+    "cause_family": "sender_fault",
+    "affected_component": "replay-02"
+   },
+   "accept_also": {
+    "cause_family": "no_change",
+    "loss_at": "replay-02"
+   },
+   "why": "The answer format every version was given says: use no_change when the evidence shows nothing changed before the loss. On this incident nothing changed: the golden record itself has no cause time, and the change log holds nothing on the path. So no_change is a correct label under the agent's own instructions. It is accepted only when the answer's evidence list cites a clean packet-loss reading from that run whose first lossy hop leaves replay-02, so an answer that does not rest on that reading still fails."
+  },
+  {
+   "incident_id": "inc-21",
+   "added_on": "2026-12-13",
+   "found_in": "an outside review of the published demo: the headline failure was partly the label scheme",
+   "original": {
+    "cause_family": "sender_fault",
+    "affected_component": "gfx-01"
+   },
+   "accept_also": {
+    "cause_family": "no_change",
+    "loss_at": "gfx-01"
+   },
+   "why": "The answer format every version was given says: use no_change when the evidence shows nothing changed before the loss. On this incident nothing changed: the golden record itself has no cause time, and the change log holds nothing on the path. So no_change is a correct label under the agent's own instructions. It is accepted only when the answer's evidence list cites a clean packet-loss reading from that run whose first lossy hop leaves gfx-01, so an answer that does not rest on that reading still fails."
+  },
+  {
+   "incident_id": "inc-25",
+   "added_on": "2026-12-13",
+   "found_in": "an outside review of the published demo: the headline failure was partly the label scheme",
+   "original": {
+    "cause_family": "sender_fault",
+    "affected_component": "playout-01"
+   },
+   "accept_also": {
+    "cause_family": "no_change",
+    "loss_at": "playout-01"
+   },
+   "why": "The answer format every version was given says: use no_change when the evidence shows nothing changed before the loss. On this incident nothing changed: the golden record itself has no cause time, and the change log holds nothing on the path. So no_change is a correct label under the agent's own instructions. It is accepted only when the answer's evidence list cites a clean packet-loss reading from that run whose first lossy hop leaves playout-01, so an answer that does not rest on that reading still fails."
   }
  ]
 }

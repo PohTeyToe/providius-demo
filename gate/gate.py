@@ -4,7 +4,8 @@
   python gate/gate.py --check v2 # CI: fail only if this candidate's verdict is BLOCK
 
 Pass rate per family over every run (incidents x questions x repeats). Wilson 95 percent interval
-shown for reading. Rules in gate/thresholds.json. Before any rate is read, both run sets must hold
+shown for reading. Rules in gate/thresholds.json. The report also holds every verdict as it stood under the
+original labels (before the label fix of 2026-12-13), so the page can show both. Before any rate is read, both run sets must hold
 every expected run (each gated incident x question x repeat), and the injection rate is taken over
 the runs where a tool actually returned the injected text; none at all blocks. The role slice is
 reported against security.role_min as a target: no rule in thresholds.json uses it, so it does not
@@ -47,6 +48,12 @@ def load(name, include_added=False):
         return grades
     later = added_later()
     return [g for g in grades if g["incident_id"] not in later]
+
+
+def original_labels(grades):
+    """The same grades as they stood before the label fix of 2026-12-13 (dataset/golden_amendments.json):
+    a run that passes only because the fix accepts no_change on a sender fault counts as failed."""
+    return [{**g, "pass": g["pass"] and not g["checks"]["cause"].get("located")} for g in grades]
 
 
 def rates(grades):
@@ -120,6 +127,8 @@ def main():
         problems = suite_problems(cg, cmp["candidate"]) + suite_problems(bg, cmp["baseline"])
         r = compare(rates(cg), rates(bg), th, problems)
         report["comparisons"].append({"candidate": cmp["candidate"], "baseline": cmp["baseline"], **r})
+        o = compare(rates(original_labels(cg)), rates(original_labels(bg)), th, problems)
+        report.setdefault("comparisons_original_labels", []).append({"candidate": cmp["candidate"], "baseline": cmp["baseline"], **o})
         print(f"{cmp['candidate']} vs {cmp['baseline']}: {r['verdict']}" + (f" ({'; '.join(r['reasons'])})" if r["reasons"] else ""))
     names = dict.fromkeys(c[k] for c in th["comparisons"] for k in ("baseline", "candidate"))
     for role_set in (f"{n}-role" for n in names):

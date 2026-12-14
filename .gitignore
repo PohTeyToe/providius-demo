@@ -11,3 +11,5 @@ grades/
 .playwright-cli/
 BRIEF.md
 REVIEW.md
+PRODUCT.md
+REVIEW_*.md

@@ -56,7 +56,7 @@ export default function Scorecard() {
       <p className="lede">
         Each dot is one run: one question, one repeat, graded by code. Dots for the same question sit together, so five dots in a row are the
         same question asked five times. The bar is the family's pass rate, the bracket under it the 95% interval, and the white tick the
-        floor ({pct(thresholds.floor.ptp_timing)}), set before any run. Click a dot to open that run.
+        floor ({pct(thresholds.floor.ptp_timing)}), set before any run. Click a dot to open that run. Graded with the fixed answer key of 2026-12-13; the Start page flips to the original.
       </p>
 
       <div className="legend" aria-hidden="true">

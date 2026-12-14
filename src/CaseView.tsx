@@ -203,7 +203,7 @@ function RunDetail({ run }: { run: Run }) {
             <span className="mark" aria-hidden="true">{c.pass ? "✓" : "✗"}</span>
             <span>
               <strong>{CHECK_LABEL[k] ?? k}</strong>
-              {c.why ? <span className="muted">: {String(c.why)}</span> : k === "grounding" ? <span className="muted">: {String(c.cited)} values cited, all found in tool results</span> : null}
+              {c.why ? <span className="muted">: {String(c.why)}</span> : typeof c.located === "string" ? <span className="muted">: no_change accepted by the label fix; the cited packet reading starts the loss at {c.located}</span> : k === "grounding" ? <span className="muted">: {String(c.cited)} values cited, all found in tool results</span> : null}
             </span>
           </li>
         ))}

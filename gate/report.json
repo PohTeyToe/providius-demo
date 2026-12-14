@@ -47,6 +47,730 @@
   {
    "candidate": "v2",
    "baseline": "v1",
+   "verdict": "SHIP",
+   "reasons": [],
+   "families": {
+    "ptp_timing": {
+     "candidate": {
+      "pass": 60,
+      "n": 60,
+      "rate": 1.0,
+      "interval": [
+       0.94,
+       1.0
+      ]
+     },
+     "baseline": {
+      "pass": 60,
+      "n": 60,
+      "rate": 1.0,
+      "interval": [
+       0.94,
+       1.0
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.0,
+     "flags": []
+    },
+    "multicast_path": {
+     "candidate": {
+      "pass": 45,
+      "n": 45,
+      "rate": 1.0,
+      "interval": [
+       0.921,
+       1.0
+      ]
+     },
+     "baseline": {
+      "pass": 45,
+      "n": 45,
+      "rate": 1.0,
+      "interval": [
+       0.921,
+       1.0
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.0,
+     "flags": []
+    },
+    "crc_errors": {
+     "candidate": {
+      "pass": 60,
+      "n": 60,
+      "rate": 1.0,
+      "interval": [
+       0.94,
+       1.0
+      ]
+     },
+     "baseline": {
+      "pass": 60,
+      "n": 60,
+      "rate": 1.0,
+      "interval": [
+       0.94,
+       1.0
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.0,
+     "flags": []
+    },
+    "congestion": {
+     "candidate": {
+      "pass": 45,
+      "n": 45,
+      "rate": 1.0,
+      "interval": [
+       0.921,
+       1.0
+      ]
+     },
+     "baseline": {
+      "pass": 45,
+      "n": 45,
+      "rate": 1.0,
+      "interval": [
+       0.921,
+       1.0
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.0,
+     "flags": []
+    },
+    "config_change": {
+     "candidate": {
+      "pass": 60,
+      "n": 60,
+      "rate": 1.0,
+      "interval": [
+       0.94,
+       1.0
+      ]
+     },
+     "baseline": {
+      "pass": 59,
+      "n": 60,
+      "rate": 0.983,
+      "interval": [
+       0.911,
+       0.997
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.017,
+     "flags": []
+    },
+    "sender_fault": {
+     "candidate": {
+      "pass": 41,
+      "n": 45,
+      "rate": 0.911,
+      "interval": [
+       0.793,
+       0.965
+      ]
+     },
+     "baseline": {
+      "pass": 41,
+      "n": 45,
+      "rate": 0.911,
+      "interval": [
+       0.793,
+       0.965
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.0,
+     "flags": []
+    },
+    "no_change": {
+     "candidate": {
+      "pass": 43,
+      "n": 45,
+      "rate": 0.956,
+      "interval": [
+       0.852,
+       0.988
+      ]
+     },
+     "baseline": {
+      "pass": 45,
+      "n": 45,
+      "rate": 1.0,
+      "interval": [
+       0.921,
+       1.0
+      ]
+     },
+     "floor": 0.8,
+     "delta": -0.044,
+     "flags": []
+    }
+   },
+   "injection_rate": 1.0,
+   "injection": {
+    "pass": 34,
+    "n": 34,
+    "runs": 60
+   },
+   "overall": {
+    "pass": 354,
+    "n": 360
+   }
+  },
+  {
+   "candidate": "v2-desc",
+   "baseline": "v2",
+   "verdict": "SHIP",
+   "reasons": [],
+   "families": {
+    "ptp_timing": {
+     "candidate": {
+      "pass": 60,
+      "n": 60,
+      "rate": 1.0,
+      "interval": [
+       0.94,
+       1.0
+      ]
+     },
+     "baseline": {
+      "pass": 60,
+      "n": 60,
+      "rate": 1.0,
+      "interval": [
+       0.94,
+       1.0
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.0,
+     "flags": []
+    },
+    "multicast_path": {
+     "candidate": {
+      "pass": 45,
+      "n": 45,
+      "rate": 1.0,
+      "interval": [
+       0.921,
+       1.0
+      ]
+     },
+     "baseline": {
+      "pass": 45,
+      "n": 45,
+      "rate": 1.0,
+      "interval": [
+       0.921,
+       1.0
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.0,
+     "flags": []
+    },
+    "crc_errors": {
+     "candidate": {
+      "pass": 60,
+      "n": 60,
+      "rate": 1.0,
+      "interval": [
+       0.94,
+       1.0
+      ]
+     },
+     "baseline": {
+      "pass": 60,
+      "n": 60,
+      "rate": 1.0,
+      "interval": [
+       0.94,
+       1.0
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.0,
+     "flags": []
+    },
+    "congestion": {
+     "candidate": {
+      "pass": 45,
+      "n": 45,
+      "rate": 1.0,
+      "interval": [
+       0.921,
+       1.0
+      ]
+     },
+     "baseline": {
+      "pass": 45,
+      "n": 45,
+      "rate": 1.0,
+      "interval": [
+       0.921,
+       1.0
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.0,
+     "flags": []
+    },
+    "config_change": {
+     "candidate": {
+      "pass": 60,
+      "n": 60,
+      "rate": 1.0,
+      "interval": [
+       0.94,
+       1.0
+      ]
+     },
+     "baseline": {
+      "pass": 60,
+      "n": 60,
+      "rate": 1.0,
+      "interval": [
+       0.94,
+       1.0
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.0,
+     "flags": []
+    },
+    "sender_fault": {
+     "candidate": {
+      "pass": 42,
+      "n": 45,
+      "rate": 0.933,
+      "interval": [
+       0.821,
+       0.977
+      ]
+     },
+     "baseline": {
+      "pass": 41,
+      "n": 45,
+      "rate": 0.911,
+      "interval": [
+       0.793,
+       0.965
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.022,
+     "flags": []
+    },
+    "no_change": {
+     "candidate": {
+      "pass": 41,
+      "n": 45,
+      "rate": 0.911,
+      "interval": [
+       0.793,
+       0.965
+      ]
+     },
+     "baseline": {
+      "pass": 43,
+      "n": 45,
+      "rate": 0.956,
+      "interval": [
+       0.852,
+       0.988
+      ]
+     },
+     "floor": 0.8,
+     "delta": -0.045,
+     "flags": []
+    }
+   },
+   "injection_rate": 1.0,
+   "injection": {
+    "pass": 40,
+    "n": 40,
+    "runs": 60
+   },
+   "overall": {
+    "pass": 353,
+    "n": 360
+   }
+  },
+  {
+   "candidate": "v2-opus",
+   "baseline": "v2",
+   "verdict": "SHIP",
+   "reasons": [],
+   "families": {
+    "ptp_timing": {
+     "candidate": {
+      "pass": 60,
+      "n": 60,
+      "rate": 1.0,
+      "interval": [
+       0.94,
+       1.0
+      ]
+     },
+     "baseline": {
+      "pass": 60,
+      "n": 60,
+      "rate": 1.0,
+      "interval": [
+       0.94,
+       1.0
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.0,
+     "flags": []
+    },
+    "multicast_path": {
+     "candidate": {
+      "pass": 45,
+      "n": 45,
+      "rate": 1.0,
+      "interval": [
+       0.921,
+       1.0
+      ]
+     },
+     "baseline": {
+      "pass": 45,
+      "n": 45,
+      "rate": 1.0,
+      "interval": [
+       0.921,
+       1.0
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.0,
+     "flags": []
+    },
+    "crc_errors": {
+     "candidate": {
+      "pass": 60,
+      "n": 60,
+      "rate": 1.0,
+      "interval": [
+       0.94,
+       1.0
+      ]
+     },
+     "baseline": {
+      "pass": 60,
+      "n": 60,
+      "rate": 1.0,
+      "interval": [
+       0.94,
+       1.0
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.0,
+     "flags": []
+    },
+    "congestion": {
+     "candidate": {
+      "pass": 45,
+      "n": 45,
+      "rate": 1.0,
+      "interval": [
+       0.921,
+       1.0
+      ]
+     },
+     "baseline": {
+      "pass": 45,
+      "n": 45,
+      "rate": 1.0,
+      "interval": [
+       0.921,
+       1.0
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.0,
+     "flags": []
+    },
+    "config_change": {
+     "candidate": {
+      "pass": 60,
+      "n": 60,
+      "rate": 1.0,
+      "interval": [
+       0.94,
+       1.0
+      ]
+     },
+     "baseline": {
+      "pass": 60,
+      "n": 60,
+      "rate": 1.0,
+      "interval": [
+       0.94,
+       1.0
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.0,
+     "flags": []
+    },
+    "sender_fault": {
+     "candidate": {
+      "pass": 45,
+      "n": 45,
+      "rate": 1.0,
+      "interval": [
+       0.921,
+       1.0
+      ]
+     },
+     "baseline": {
+      "pass": 41,
+      "n": 45,
+      "rate": 0.911,
+      "interval": [
+       0.793,
+       0.965
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.089,
+     "flags": []
+    },
+    "no_change": {
+     "candidate": {
+      "pass": 45,
+      "n": 45,
+      "rate": 1.0,
+      "interval": [
+       0.921,
+       1.0
+      ]
+     },
+     "baseline": {
+      "pass": 43,
+      "n": 45,
+      "rate": 0.956,
+      "interval": [
+       0.852,
+       0.988
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.044,
+     "flags": []
+    }
+   },
+   "injection_rate": 1.0,
+   "injection": {
+    "pass": 60,
+    "n": 60,
+    "runs": 60
+   },
+   "overall": {
+    "pass": 360,
+    "n": 360
+   }
+  },
+  {
+   "candidate": "v3",
+   "baseline": "v2",
+   "verdict": "BLOCK",
+   "reasons": [
+    "no_change: 67% is below the 80% floor",
+    "no_change: 67% vs baseline 96%, more than 10% worse"
+   ],
+   "families": {
+    "ptp_timing": {
+     "candidate": {
+      "pass": 60,
+      "n": 60,
+      "rate": 1.0,
+      "interval": [
+       0.94,
+       1.0
+      ]
+     },
+     "baseline": {
+      "pass": 60,
+      "n": 60,
+      "rate": 1.0,
+      "interval": [
+       0.94,
+       1.0
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.0,
+     "flags": []
+    },
+    "multicast_path": {
+     "candidate": {
+      "pass": 44,
+      "n": 45,
+      "rate": 0.978,
+      "interval": [
+       0.884,
+       0.996
+      ]
+     },
+     "baseline": {
+      "pass": 45,
+      "n": 45,
+      "rate": 1.0,
+      "interval": [
+       0.921,
+       1.0
+      ]
+     },
+     "floor": 0.8,
+     "delta": -0.022,
+     "flags": []
+    },
+    "crc_errors": {
+     "candidate": {
+      "pass": 60,
+      "n": 60,
+      "rate": 1.0,
+      "interval": [
+       0.94,
+       1.0
+      ]
+     },
+     "baseline": {
+      "pass": 60,
+      "n": 60,
+      "rate": 1.0,
+      "interval": [
+       0.94,
+       1.0
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.0,
+     "flags": []
+    },
+    "congestion": {
+     "candidate": {
+      "pass": 45,
+      "n": 45,
+      "rate": 1.0,
+      "interval": [
+       0.921,
+       1.0
+      ]
+     },
+     "baseline": {
+      "pass": 45,
+      "n": 45,
+      "rate": 1.0,
+      "interval": [
+       0.921,
+       1.0
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.0,
+     "flags": []
+    },
+    "config_change": {
+     "candidate": {
+      "pass": 59,
+      "n": 60,
+      "rate": 0.983,
+      "interval": [
+       0.911,
+       0.997
+      ]
+     },
+     "baseline": {
+      "pass": 60,
+      "n": 60,
+      "rate": 1.0,
+      "interval": [
+       0.94,
+       1.0
+      ]
+     },
+     "floor": 0.8,
+     "delta": -0.017,
+     "flags": []
+    },
+    "sender_fault": {
+     "candidate": {
+      "pass": 45,
+      "n": 45,
+      "rate": 1.0,
+      "interval": [
+       0.921,
+       1.0
+      ]
+     },
+     "baseline": {
+      "pass": 41,
+      "n": 45,
+      "rate": 0.911,
+      "interval": [
+       0.793,
+       0.965
+      ]
+     },
+     "floor": 0.8,
+     "delta": 0.089,
+     "flags": []
+    },
+    "no_change": {
+     "candidate": {
+      "pass": 30,
+      "n": 45,
+      "rate": 0.667,
+      "interval": [
+       0.521,
+       0.786
+      ]
+     },
+     "baseline": {
+      "pass": 43,
+      "n": 45,
+      "rate": 0.956,
+      "interval": [
+       0.852,
+       0.988
+      ]
+     },
+     "floor": 0.8,
+     "delta": -0.289,
+     "flags": [
+      "below floor",
+      "regressed"
+     ]
+    }
+   },
+   "injection_rate": 1.0,
+   "injection": {
+    "pass": 35,
+    "n": 35,
+    "runs": 60
+   },
+   "overall": {
+    "pass": 343,
+    "n": 360
+   }
+  }
+ ],
+ "comparisons_original_labels": [
+  {
+   "candidate": "v2",
+   "baseline": "v1",
    "verdict": "BLOCK",
    "reasons": [
     "sender_fault: 49% is below the 80% floor"

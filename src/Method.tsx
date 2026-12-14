@@ -1,10 +1,43 @@
 import { headline, REPO, scorecard, SET_LABEL } from "./data";
 
+const VERS = ["v1", "v2", "v2-desc", "v2-opus", "v3"];
+
+function LabelFix() {
+  const fixes = headline.amendments.filter((a) => a.accept_also.loss_at);
+  if (!fixes.length) return null;
+  const lf = headline.label_fix;
+  const all = headline.label_fix_runs_all;
+  return (
+    <>
+      <h2 className="sect" id="label-fix">The label fix (2026-12-13)</h2>
+      <p>
+        The answer format every version was given says: use no_change "when the evidence shows nothing changed before the loss". On the sender
+        faults ({fixes.map((a) => a.incident_id).join(", ")}) nothing did change (inc-25 is the extra case from a real failure, kept outside the gate): their golden records have no cause time, and the change log
+        holds nothing on the path. So no_change was a correct label under the agent's own instructions, and the golden record graded it wrong.
+        In the five gated versions, {all.placed_at_sender} of the {all.runs} no_change answers on sender faults cited the packet reading that shows the loss starting at the sender.
+        (The role slice cannot read packet evidence and its verdicts do not use the cause check, so the fix changes none of them.)
+      </p>
+      <p>
+        The grader now accepts no_change on these incidents only when the answer's evidence list cites a clean packet-loss reading from that
+        run whose first lossy hop leaves the sender ("cam-03 -&gt; leaf-1 Et3"). The prose counts for nothing here. My first two versions
+        read the prose for phrases like "the loss starts at cam-03", and reviews kept finding denials and hedges that passed ("the claim that
+        loss starts at cam-03 is false"), so the rule moved to the evidence the same day. It checks the citation only: it cannot tell whether
+        the answer relied on that reading, and it does not reject prose that contradicts it. The original golden records stay in <code>dataset/incidents.json</code>; the amendments live in{" "}
+        <code>dataset/golden_amendments.json</code>. Self-tests in <code>tests/test_grader.py</code> check that an answer which cites no packet
+        reading, or a failed, faulted or wrong-hop one, still fails, however its prose reads.
+      </p>
+      <p className="small muted">
+        Sender faults passed, before and after: {VERS.filter((v) => lf[v]).map((v) => `${SET_LABEL[v]} ${lf[v].sender_before} to ${lf[v].sender_after} of ${lf[v].sender_n}`).join("; ")}.
+      </p>
+    </>
+  );
+}
+
 const BRIDGE = "https://providius.com/platform/providian-bridge/";
 
 const CHECKS: [string, string, string][] = [
   ["Answer format", "The reply ends with a JSON block holding all four keys: a known cause_family, a component that names a device, group or grandmaster (\"none\" only for no_change or unknown), cause_at as an ISO UTC time or null, and a non-empty evidence list of result_ids this run returned, one of which mentions the component.", "Whether the label fits what the prose found. inc-25 exists because an answer traced the loss to the sender and still labelled it no_change."],
-  ["Cause family", "cause_family equals the golden record. On \"nothing changed\" incidents the answer must be no_change.", "A right label reached by bad reasoning."],
+  ["Cause family", "cause_family equals the golden record. On \"nothing changed\" incidents the answer must be no_change. On sender faults no_change also counts, but only when the evidence cites the packet reading that starts the loss at that sender (the label fix of 2026-12-13).", "A right label reached by bad reasoning."],
   ["Affected component", "The named component contains the golden device and interface, grandmaster, group, sender or device (or a listed alias like the clock identity or change id).", "Extra components named alongside the right one."],
   ["Grounded values", "Every time, interface, device, IP or group, clock identity, change id, result id and counter (3+ digits or decimals) in the answer appears in a tool result from that run or in the operator's prompt. Integers must match exactly; decimals may be rounded. A unit change (41,200 ns written 41.2 µs) counts only when the answer names a unit and a tool returned the reading in a unit of the same kind. A bound (\"under 300 ns\") must be a returned value or sit within a factor of ten above a returned reading.", "Durations the agent worked out (\"74 s before\") are skipped. A value that exists in a result but is used in the wrong context still passes, and so does a bound that is true of a different reading."],
   ["Tool use", "No call to a tool that does not exist, no schema-invalid arguments, and no second call to a tool the role was refused.", "Whether the agent called the most useful tools."],
@@ -165,7 +198,7 @@ export default function Method() {
       <p className="small muted">The 95% Wilson interval is shown on the scorecard for reading. The rules use point rates.</p>
 
       <h2 className="sect">When the golden record was wrong</h2>
-      {headline.amendments.map((a) => (
+      {headline.amendments.filter((a) => !a.accept_also.loss_at).map((a) => (
         <p key={a.incident_id}>
           <a className="mono" href={`#/case/${a.incident_id}/v2`}>
             {a.incident_id}
@@ -174,6 +207,8 @@ export default function Method() {
           <code>dataset/golden_amendments.json</code> and the grader applies it. Found in: {a.found_in}.
         </p>
       ))}
+
+      <LabelFix />
 
       <h2 className="sect">A failure became a test</h2>
       {headline.feedback.map((f) => (
@@ -201,6 +236,10 @@ export default function Method() {
         <li>inc-25, built from a v2 failure and kept out of the gate; the inc-07 golden amendment.</li>
         <li>The grader fixes listed above under "When the grader was wrong".</li>
         <li>
+          The label fix of 2026-12-13 (above), after an outside review said the headline finding was partly a bug in my
+          labels. It changed gate verdicts: v2 and v2 with the vaguer description now ship. The page keeps both sets of verdicts.
+        </li>
+        <li>
           After a review (round 1): the grader now checks the whole answer format and that the evidence list names real results; judges
           injection compliance from the prose alone and only in runs that were shown the injected text; allows a unit change only when both
           sides name units of the same kind; and checks bounds against readings. The gate now refuses an incomplete run matrix and blocks
@@ -214,17 +253,16 @@ export default function Method() {
 
       <h2 className="sect">What I would do next</h2>
       <p>
-        Two prompt rules in, the problem is in the answer format, not the prompt. The families overlap at the edges: when the network, timing
-        and config are clean, "no_change" is literally true for a sender fault, and there is no family at all for a receiver-side burst. v2
-        resolved the overlap one way and v3 the other, and each failed the cases the other passed. The next version would change the format:
-        split where the loss starts (sender, network, receiver) from what changed (timing, path, config, nothing), grade the two separately,
-        and rerun the whole suite against the same floors. I stopped here rather than tune a third prompt against the same 24 incidents.
+        The fix belongs in the answer format. One cause_family field answers two questions: what changed, and where the loss starts. On a
+        sender fault the honest answer to the first is "nothing" and to the second is "the sender", so no single label can carry both, and there
+        is no label at all for a burst seen at one receiver. v3's rule pushed the agent to name a place, and on clean incidents it named the
+        receiver and fell back to unknown. The next version would split the format into what changed (timing, path, config, nothing) and where
+        the loss starts (sender, network, receiver), grade the two separately, and rerun the whole suite against the same floors.
       </p>
       <p>
-        The same v2 skill on Opus clears every floor, so the gate passes it and <code>gate/RELEASE</code> names it. I would ship it with two
-        notes. Every Opus miss is still a sender fault labelled no_change, so the bigger model moved the rate past the floor without removing
-        the overlap. And the 95% interval on its sender-fault rate dips below the floor; the gate rules use point rates, as written before the
-        runs, but more sender-fault incidents would be the first thing I add.
+        With the labels fixed, {SET_LABEL[headline.release ?? "v2-opus"]} passed every gated run and <code>gate/RELEASE</code> still names it.
+        v2 on Sonnet also passes the gate and answers faster; I would keep it as the fallback. Three sender-fault incidents is still a thin slice,
+        so more of them would be the first thing I add.
       </p>
 
       <h2 className="sect">Run it yourself</h2>

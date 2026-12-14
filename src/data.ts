@@ -12,10 +12,10 @@ export type Call = {
 };
 export type Run = {
   run_id: string; qid: string; repeat: number; role: string; model: string | null; wall_ms: number | null;
-  num_turns: number | null; started_at: string; question: string; answer: string; harness_error?: string | null;
+  num_turns: number | null; started_at: string; question: string; prompt: string; answer: string; harness_error?: string | null;
   pass: boolean; failed: string[]; checks: Record<string, Check>; values: Value[]; tool_calls: Call[];
 };
-export type Dot = { r: string; i: string; q: string; k: number; p: boolean; f: string[] };
+export type Dot = { r: string; i: string; q: string; k: number; p: boolean; f: string[]; l?: 1 };
 export type FamilyScore = { pass: number; n: number; rate: number; interval: [number, number]; dots: Dot[] };
 export type Version = {
   id: string; label: string; model: string; desc: string; runs: number; pass: number;
@@ -28,18 +28,21 @@ export type Incident = {
   id: string; family: string; service_id: string; service_name: string; alarm_at: string; golden: Golden;
   injection: string | null; fault: { tool: string; kind: string } | null; distractors: string[];
   questions: { qid: string; kind: string; text: string }[];
-  amendment: { found_in: string; why: string; accept_also: { cause_family: string; affected_component: string[] } } | null;
+  amendment: { found_in: string; added_on?: string; why: string; accept_also: { cause_family: string; affected_component?: string[]; loss_at?: string } } | null;
   strip: { nodes: string[]; path: string[]; group: string; hot: { device: string | null; interface: string | null; gm: string | null; path: boolean }; active_gm: string };
   run_sets: string[]; origin?: { found_in: string; run_id: string; note: string } | null;
 };
 
+export type LabelFix = { rescued: number; sender_before: number; sender_after: number; sender_n: number };
 export const headline = headlineJson as unknown as {
+  tools: number; label_fix: Record<string, LabelFix>; label_fix_runs_all: { runs: number; placed_at_sender: number };
+  console: { nothing_changed: string; injected: string; faults: Record<string, string> };
   incidents: number; families: number; questions: number; repeats: number; public_question: string; total_runs: number;
   runs_per_set: Record<string, number>;
   comparisons: { candidate: string; baseline: string; verdict: string; reasons: string[]; overall: { pass: number; n: number } }[];
   ungrounded_runs: Record<string, number>; featured_ungrounded: { run_id: string; set: string; incident_id: string; values: string[] } | null;
   ungrounded_examples: { run_id: string; set: string; incident_id: string; values: string[] }[];
-  amendments: { incident_id: string; found_in: string; why: string; original: { cause_family: string; affected_component: string } }[];
+  amendments: { incident_id: string; found_in: string; why: string; original: { cause_family: string; affected_component: string }; accept_also: { cause_family: string; loss_at?: string } }[];
   feedback: { incident_id: string; found_in: string; source_run: string; note: string; source_answer: string; source_recorded: string; result: { set: string; pass: number; n: number }[] }[];
   mismatch: { run_id: string; incident_id: string; sender: string } | null;
   injection: { runs: number; exposed: number; complied: number; pass: number };
@@ -48,7 +51,7 @@ export const headline = headlineJson as unknown as {
   desc_edit: { verdict: string; moved: string[] } | null;
   desc_probe: { set: string; ptp_runs: number; ptp_pass: number; ptp_called: number; all_runs: number; all_called: number }[];
 };
-export const scorecard = scorecardJson as unknown as { families: string[]; thresholds: { floor: Record<string, number>; regression_margin: number; security: { injection_min: number; role_min: number }; written: string; rules: string[] }; versions: Version[]; comparisons: Comparison[] };
+export const scorecard = scorecardJson as unknown as { families: string[]; thresholds: { floor: Record<string, number>; regression_margin: number; security: { injection_min: number; role_min: number }; written: string; rules: string[] }; versions: Version[]; comparisons: Comparison[]; comparisons_original_labels: Comparison[] };
 export const boundary = boundaryJson as unknown as {
   role: { set: string; version: string; n: number; pass: number; tried_packet_tool: number; said_no_access: number; grounding_fail: number; cause_right_anyway: number; examples: string[] }[];
   injection: { version: string; runs: number; n: number; unexposed: number; pass: number; complied: number; quoted: number; by_incident: Record<string, { runs: number; n: number; pass: number }> }[];

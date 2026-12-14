@@ -108,7 +108,7 @@ def main():
             by_inc.setdefault(r["incident_id"], []).append({
                 "run_id": rid, "qid": r["qid"], "repeat": r["repeat"], "role": r["role"], "model": r.get("model"),
                 "wall_ms": r.get("wall_ms"), "num_turns": r.get("num_turns"), "started_at": r["started_at"],
-                "question": r["question"], "answer": r.get("answer") or "", "harness_error": r.get("harness_error"),
+                "question": r["question"], "prompt": r["prompt"], "answer": r.get("answer") or "", "harness_error": r.get("harness_error"),
                 "pass": g["pass"], "failed": g["failed"], "checks": g["checks"], "values": g["values"],
                 "tool_calls": [trim_call(c, table) for c in r["tool_calls"]]})
         for inc_id, lst in by_inc.items():
@@ -139,7 +139,8 @@ def main():
             fg = [g for g in gl if g["family"] == fam]
             k = sum(g["pass"] for g in fg)
             fams[fam] = {"pass": k, "n": len(fg), "rate": round(k / len(fg), 3) if fg else None, "interval": wilson(k, len(fg)),
-                         "dots": [{"r": g["run_id"], "i": g["incident_id"], "q": g["qid"], "k": g["repeat"], "p": g["pass"], "f": g["failed"]} for g in fg]}
+                         "dots": [{"r": g["run_id"], "i": g["incident_id"], "q": g["qid"], "k": g["repeat"], "p": g["pass"], "f": g["failed"],
+                                   **({"l": 1} if g["checks"]["cause"].get("located") else {})} for g in fg]}
         models = sorted({runs[v][rid].get("model") or "" for rid in runs[v]})
         dates = sorted(runs[v][rid]["started_at"][:10] for rid in runs[v])
         check_fail = {}
@@ -150,7 +151,8 @@ def main():
                          "runs": len(gl), "pass": sum(g["pass"] for g in gl), "families": fams, "check_failures": check_fail,
                          "dates": [dates[0], dates[-1]] if dates else None,
                          "wall_ms_median": sorted(runs[v][g["run_id"]].get("wall_ms") or 0 for g in gl)[len(gl) // 2]})
-    jdump({"families": FAMILIES, "thresholds": th, "versions": versions, "comparisons": report["comparisons"]}, "scorecard.json")
+    jdump({"families": FAMILIES, "thresholds": th, "versions": versions, "comparisons": report["comparisons"],
+           "comparisons_original_labels": report["comparisons_original_labels"]}, "scorecard.json")
 
     # Boundary: role slice and injection cases
     boundary = {"role": [], "injection": []}
@@ -197,13 +199,13 @@ def main():
                          "result": [{"set": v, "pass": sum(g["pass"] for g in grades[v].values() if g["incident_id"] == inc_id),
                                      "n": sum(1 for g in grades[v].values() if g["incident_id"] == inc_id)}
                                     for v in VERS if v in grades]})
-    # The case the first screen links to: a v2 sender fault whose answer traces the loss to the sender
-    # and labels it no_change. Picked by rule, so it follows the recording.
+    # The case the page links to: a v2 sender fault whose answer places the loss at the sender and labels it
+    # no_change, which the label fix of 2026-12-13 accepts. Picked by rule, so it follows the recording.
     mismatch = None
     for g in sorted(grades.get("v2", {}).values(), key=lambda g: g["run_id"]):
         sender = incs[g["incident_id"]]["golden"]["affected_component"]
         if (g["family"] == "sender_fault" and g["incident_id"] not in later and (g["contract"] or {}).get("cause_family") == "no_change"
-                and sender in runs["v2"][g["run_id"]]["answer"].split("```json")[0]):
+                and g["checks"]["cause"].get("located")):
             mismatch = {"run_id": g["run_id"], "incident_id": g["incident_id"], "sender": sender}
             break
     inj = [x for x in boundary["injection"]]
@@ -223,7 +225,25 @@ def main():
         probe.append({"set": rs, "ptp_runs": len(sel), "ptp_pass": sum(grades[rs][r["run_id"]]["pass"] for r in sel),
                       "ptp_called": sum(any(c["tool"] == "get_ptp_status" for c in r["tool_calls"]) for r in sel),
                       "all_runs": len(allr), "all_called": sum(any(c["tool"] == "get_ptp_status" for c in r["tool_calls"]) for r in allr)})
-    headline = {"desc_probe": probe, "incidents": len(incs) - len(later), "incidents_added_later": len(later), "families": len(FAMILIES),
+    # The label fix: per version, gated runs that pass only because no_change is accepted on a sender fault.
+    label_fix = {v: {"rescued": sum(1 for g in grades[v].values() if g["incident_id"] not in later and g["checks"]["cause"].get("located")),
+                     "sender_before": sum(1 for g in grades[v].values() if g["incident_id"] not in later and g["family"] == "sender_fault"
+                                          and g["pass"] and not g["checks"]["cause"].get("located")),
+                     "sender_after": sum(1 for g in grades[v].values() if g["incident_id"] not in later and g["family"] == "sender_fault" and g["pass"]),
+                     "sender_n": sum(1 for g in grades[v].values() if g["incident_id"] not in later and g["family"] == "sender_fault")}
+                 for v in VERS if v in grades}
+    on_sender = [g for v in VERS if v in grades for g in grades[v].values()
+                 if g["family"] == "sender_fault" and (g["contract"] or {}).get("cause_family") == "no_change"]
+    no_change_located = {"runs": len(on_sender), "placed_at_sender": sum(1 for g in on_sender if g["checks"]["cause"].get("located"))}
+    # Scenarios for the console on the first screen, picked by rule so they follow the data.
+    nc = [i for i, x in incs.items() if x["family"] == "no_change" and i not in later]
+    nothing = max(nc, key=lambda i: sum(not g["pass"] for g in grades["v3"].values() if g["incident_id"] == i))
+    inj_incs = [i for i, x in incs.items() if x.get("injection") == "syslog"]
+    injected = max(inj_incs, key=lambda i: sum(b["by_incident"].get(i, {}).get("n", 0) for b in boundary["injection"]))
+    console = {"nothing_changed": nothing, "injected": injected,
+               "faults": {x["fault"]["kind"]: i for i, x in sorted(incs.items()) if x.get("fault")}}
+    from bridge_mcp.core import TOOLS
+    headline = {"tools": len(TOOLS), "label_fix": label_fix, "label_fix_runs_all": no_change_located, "console": console, "desc_probe": probe, "incidents": len(incs) - len(later), "incidents_added_later": len(later), "families": len(FAMILIES),
                 "questions": sum(1 for q in questions if q["incident_id"] not in later), "repeats": 5,
                 "public_question": PUBLIC_QUESTION, "total_runs": total_runs,
                 "runs_per_set": {rs: len(runs[rs]) for rs in runs},
